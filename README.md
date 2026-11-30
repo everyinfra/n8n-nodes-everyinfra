@@ -65,6 +65,12 @@ Tested with n8n 1.x and `@n8n/node-cli` 0.57.
 - [Full API reference for AI agents (llms-full.txt)](https://everyinfra.com/llms-full.txt)
 - [n8n community nodes documentation](https://docs.n8n.io/integrations/#community-nodes)
 
+<!-- company-info -->
+## Company
+
+EveryInfra LLC · 30 N Gould St, Ste N, Sheridan, WY 82801, USA · +1 (307) 418-3419 · [everyinfra.com](https://everyinfra.com)
+<!-- /company-info -->
+
 ## License
 
 [MIT](LICENSE.md)
