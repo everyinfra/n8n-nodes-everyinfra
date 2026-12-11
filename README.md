@@ -2,7 +2,7 @@
 
 This is an n8n community node for [EveryInfra](https://everyinfra.com). It gives your n8n workflows one API key for three things:
 
-- **Data**: structured public data from 106 platforms (714 capabilities), for example TikTok, Amazon, Google Maps, Xiaohongshu, Reddit and LinkedIn.
+- **Data**: structured public data from 114 platforms (816 capabilities), for example TikTok, Amazon, Google Maps, Xiaohongshu, Reddit and LinkedIn.
 - **Web Search**: 17 search and reading tools (web, news, forum, scholar, shopping, places, read, crawl, map and more).
 - **CAPTCHA**: solve 52 CAPTCHA types and get a ready-to-use token.
 
@@ -31,7 +31,7 @@ The credential test calls `GET /api/v1/account`, which is free.
 | CAPTCHA | Solve | `POST /api/v1/captcha` with `type` and the type's parameters |
 | Account | Get | `GET /api/v1/account` (balance, rate limit, last 24 hours of usage) |
 
-Parameters are passed as JSON because each of the 714 capabilities has its own parameters. Use **List Capabilities** with a platform ID to see what a capability accepts. An unknown parameter or a wrong value returns a 422 error that lists the accepted parameters, so the request is not charged.
+Parameters are passed as JSON because each of the 816 capabilities has its own parameters. Use **List Capabilities** with a platform ID to see what a capability accepts. An unknown parameter or a wrong value returns a 422 error that lists the accepted parameters, so the request is not charged.
 
 ## Examples
 
