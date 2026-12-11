@@ -111,7 +111,7 @@ export class EveryInfra implements INodeType {
 		version: 1,
 		subtitle: '={{$parameter["resource"] + ": " + $parameter["operation"]}}',
 		description:
-			'Structured public data from 106 platforms, web search and CAPTCHA solving with one API key',
+			'Structured public data from 114 platforms, web search and CAPTCHA solving with one API key',
 		defaults: {
 			name: 'EveryInfra',
 		},
