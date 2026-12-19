@@ -2,14 +2,259 @@ import type {
 	IDataObject,
 	IExecuteFunctions,
 	IHttpRequestOptions,
+	ILoadOptionsFunctions,
 	INodeExecutionData,
+	INodePropertyOptions,
 	INodeType,
 	INodeTypeDescription,
 	JsonObject,
 } from 'n8n-workflow';
-import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
+import { NodeApiError, NodeConnectionTypes, NodeOperationError, sleep } from 'n8n-workflow';
 
 const BASE_URL = 'https://api.everyinfra.com';
+const USER_AGENT = 'n8n-nodes-everyinfra/0.2.0';
+const RETRYABLE_STATUS_CODES = new Set([429, 502, 503, 504]);
+const RETRY_DELAYS_MS = [2000, 5000, 12000];
+const TERMINAL_JOB_STATUSES = new Set([
+	'succeeded',
+	'failed',
+	'cancelled',
+	'canceled',
+	'expired',
+	'refunded',
+]);
+
+interface PresetSpec {
+	id: string;
+	name: string;
+	description: string;
+	platform: string;
+	action: string;
+	inputKind: 'keyword' | 'url' | 'username' | 'category' | 'prompts';
+	defaultAsync?: boolean;
+}
+
+const QUICK_PRESETS: PresetSpec[] = [
+	{
+		id: 'alibaba1688_search',
+		name: '1688 — Search Wholesale Products',
+		description: 'Search Alibaba 1688 wholesale listings by keyword',
+		platform: 'alibaba1688',
+		action: 'search',
+		inputKind: 'keyword',
+	},
+	{
+		id: 'amazon_reviews',
+		name: 'Amazon — Product Reviews',
+		description: 'Fetch structured customer reviews for an Amazon product URL',
+		platform: 'amazon',
+		action: 'reviews',
+		inputKind: 'url',
+	},
+	{
+		id: 'amazon_search',
+		name: 'Amazon — Search Products',
+		description: 'Search Amazon product listings and prices by keyword',
+		platform: 'amazon',
+		action: 'search',
+		inputKind: 'keyword',
+	},
+	{
+		id: 'chatgpt_answer',
+		name: 'ChatGPT — Brand Citation Check',
+		description: 'Query ChatGPT answers and citations for one or more prompts (auto-polls async job)',
+		platform: 'chatgpt',
+		action: 'answer',
+		inputKind: 'prompts',
+		defaultAsync: true,
+	},
+	{
+		id: 'douyin_search',
+		name: 'Douyin — Search Videos',
+		description: 'Search public Douyin videos by keyword',
+		platform: 'douyin',
+		action: 'search',
+		inputKind: 'keyword',
+	},
+	{
+		id: 'google_maps_business_listings',
+		name: 'Google Maps — Business Listings',
+		description: 'Collect local B2B business leads by category and city',
+		platform: 'google_maps_reviews',
+		action: 'business_listings',
+		inputKind: 'category',
+	},
+	{
+		id: 'instagram_profile',
+		name: 'Instagram — Get Profile',
+		description: 'Fetch structured public Instagram profile metrics by username',
+		platform: 'instagram',
+		action: 'profile',
+		inputKind: 'username',
+	},
+	{
+		id: 'linkedin_jobs',
+		name: 'LinkedIn — Search Jobs',
+		description: 'Search public LinkedIn job listings by keyword',
+		platform: 'linkedin',
+		action: 'jobs',
+		inputKind: 'keyword',
+	},
+	{
+		id: 'perplexity_answer',
+		name: 'Perplexity — Brand Citation Check',
+		description: 'Query Perplexity answers and citations for one or more prompts (auto-polls async job)',
+		platform: 'perplexity',
+		action: 'answer',
+		inputKind: 'prompts',
+		defaultAsync: true,
+	},
+	{
+		id: 'reddit_search',
+		name: 'Reddit — Search Discussions',
+		description: 'Search public Reddit posts and threads by keyword',
+		platform: 'reddit',
+		action: 'search',
+		inputKind: 'keyword',
+	},
+	{
+		id: 'shopee_search',
+		name: 'Shopee — Search Products',
+		description: 'Search Shopee marketplace products by keyword',
+		platform: 'shopee',
+		action: 'search',
+		inputKind: 'keyword',
+	},
+	{
+		id: 'taobao_search',
+		name: 'Taobao — Search Products',
+		description: 'Search Taobao product listings by keyword',
+		platform: 'taobao',
+		action: 'search',
+		inputKind: 'keyword',
+	},
+	{
+		id: 'tiktok_search',
+		name: 'TikTok — Search Videos',
+		description: 'Search public TikTok videos by keyword',
+		platform: 'tiktok',
+		action: 'search',
+		inputKind: 'keyword',
+	},
+	{
+		id: 'tiktok_shop_search',
+		name: 'TikTok Shop — Search Products',
+		description: 'Search TikTok Shop product listings by keyword',
+		platform: 'tiktok',
+		action: 'shop_search',
+		inputKind: 'keyword',
+	},
+	{
+		id: 'twitter_search',
+		name: 'X (Twitter) — Search Posts',
+		description: 'Search public X (Twitter) posts by keyword',
+		platform: 'twitter',
+		action: 'search',
+		inputKind: 'keyword',
+	},
+	{
+		id: 'xiaohongshu_search',
+		name: 'Xiaohongshu — Search Notes',
+		description: 'Search public Xiaohongshu (RedNote) notes by keyword',
+		platform: 'xiaohongshu',
+		action: 'search',
+		inputKind: 'keyword',
+	},
+	{
+		id: 'youtube_search',
+		name: 'YouTube — Search Videos',
+		description: 'Search YouTube videos by keyword',
+		platform: 'youtube',
+		action: 'search',
+		inputKind: 'keyword',
+	},
+];
+
+const PRESET_BY_ID: Record<string, PresetSpec> = Object.fromEntries(
+	QUICK_PRESETS.map((preset) => [preset.id, preset]),
+);
+
+const TRANSCRIPT_PLATFORMS: Array<{
+	value: string;
+	name: string;
+	platform: string;
+	action: string;
+	description: string;
+}> = [
+	{
+		value: 'bilibili_subtitles',
+		name: 'Bilibili Subtitles',
+		platform: 'bilibili',
+		action: 'subtitles',
+		description: 'Extract Bilibili video subtitles via bilibili/subtitles',
+	},
+	{
+		value: 'douyin_transcript',
+		name: 'Douyin Transcript',
+		platform: 'douyin',
+		action: 'transcript',
+		description: 'Extract Douyin video transcript via douyin/transcript ($0.56/1K native captions)',
+	},
+	{
+		value: 'facebook_post_transcript',
+		name: 'Facebook Post Transcript',
+		platform: 'facebook',
+		action: 'post_transcript',
+		description: 'Extract transcript from a Facebook video post via facebook/post_transcript',
+	},
+	{
+		value: 'linkedin_transcript',
+		name: 'LinkedIn Transcript',
+		platform: 'linkedin',
+		action: 'transcript',
+		description: 'Extract transcript from a LinkedIn video post via linkedin/transcript',
+	},
+	{
+		value: 'reddit_post_transcript',
+		name: 'Reddit Post Transcript',
+		platform: 'reddit',
+		action: 'post_transcript',
+		description: 'Extract transcript from a Reddit video post via reddit/post_transcript',
+	},
+	{
+		value: 'tiktok_transcript',
+		name: 'TikTok Transcript',
+		platform: 'tiktok',
+		action: 'transcript',
+		description: 'Extract TikTok video transcript via tiktok/transcript ($0.56/1K native captions)',
+	},
+	{
+		value: 'twitter_video_transcript',
+		name: 'X (Twitter) Video Transcript',
+		platform: 'twitter',
+		action: 'video_transcript',
+		description: 'Extract transcript from an X (Twitter) video post via twitter/video_transcript',
+	},
+	{
+		value: 'youku_transcript',
+		name: 'Youku Transcript',
+		platform: 'youku',
+		action: 'transcript',
+		description: 'Extract transcript from a Youku video via youku/transcript',
+	},
+	{
+		value: 'youtube_transcript',
+		name: 'YouTube Transcript',
+		platform: 'youtube',
+		action: 'transcript',
+		description:
+			'Extract YouTube video transcript via youtube/transcript ($0.56/1K native captions; $2.50/1K min long-video ASR)',
+	},
+];
+
+const TRANSCRIPT_BY_ID = Object.fromEntries(
+	TRANSCRIPT_PLATFORMS.map((entry) => [entry.value, entry]),
+);
 
 const SEARCH_TOOLS = [
 	['crawl', 'Crawl several pages of one site and return their text'],
@@ -31,17 +276,22 @@ const SEARCH_TOOLS = [
 	['web', 'General web search'],
 ].map(([value, description]) => ({ name: value, value, description }));
 
+function makeIdempotencyKey(itemIndex: number): string {
+	const rand = Math.random().toString(36).slice(2, 10);
+	return `n8n-${Date.now().toString(36)}-${itemIndex}-${rand}`;
+}
+
 function parseJsonParameter(
 	context: IExecuteFunctions,
 	name: string,
 	itemIndex: number,
 ): IDataObject {
 	const raw = context.getNodeParameter(name, itemIndex, '{}') as string | IDataObject;
-	if (typeof raw === 'object' && raw !== null) return raw;
-	if (!raw || raw.trim() === '') return {};
+	if (typeof raw === 'object' && raw !== null && !Array.isArray(raw)) return raw;
+	if (!raw || (typeof raw === 'string' && raw.trim() === '')) return {};
 	let parsed: unknown;
 	try {
-		parsed = JSON.parse(raw);
+		parsed = JSON.parse(raw as string);
 	} catch {
 		parsed = undefined;
 	}
@@ -53,54 +303,277 @@ function parseJsonParameter(
 	return parsed as IDataObject;
 }
 
-function buildRequest(context: IExecuteFunctions, itemIndex: number): IHttpRequestOptions {
+function extractHttpStatus(error: unknown): number | undefined {
+	if (!error || typeof error !== 'object') return undefined;
+	const err = error as Record<string, unknown>;
+	for (const key of ['statusCode', 'httpCode', 'status']) {
+		const value = err[key];
+		if (typeof value === 'number') return value;
+		if (typeof value === 'string' && /^\d+$/.test(value)) return Number(value);
+	}
+	const response = err.response as Record<string, unknown> | undefined;
+	if (response && typeof response.status === 'number') return response.status;
+	return undefined;
+}
+
+function isRetryableNetworkError(error: unknown): boolean {
+	if (!error || typeof error !== 'object') return false;
+	const err = error as Record<string, unknown>;
+	const code = String(err.code ?? '').toUpperCase();
+	const msg = String(err.message ?? '').toLowerCase();
+	return (
+		code === 'ETIMEDOUT' ||
+		code === 'ECONNRESET' ||
+		code === 'EAI_AGAIN' ||
+		msg.includes('timeout') ||
+		msg.includes('socket hang up')
+	);
+}
+
+async function requestWithBackoff(
+	context: IExecuteFunctions,
+	options: IHttpRequestOptions,
+	enableRetry: boolean,
+	itemIndex: number,
+): Promise<IDataObject> {
+	const maxAttempts = enableRetry ? RETRY_DELAYS_MS.length + 1 : 1;
+	let lastError: unknown;
+	for (let attempt = 0; attempt < maxAttempts; attempt++) {
+		try {
+			return (await context.helpers.httpRequestWithAuthentication.call(
+				context,
+				'everyInfraApi',
+				options,
+			)) as IDataObject;
+		} catch (error) {
+			lastError = error;
+			const status = extractHttpStatus(error);
+			const retryable =
+				(status !== undefined && RETRYABLE_STATUS_CODES.has(status)) ||
+				isRetryableNetworkError(error);
+			if (!retryable || attempt >= maxAttempts - 1) {
+				throw new NodeApiError(context.getNode(), error as JsonObject, { itemIndex });
+			}
+			await sleep(RETRY_DELAYS_MS[attempt]);
+		}
+	}
+	throw new NodeApiError(context.getNode(), lastError as JsonObject, { itemIndex });
+}
+
+function needsJobPolling(response: IDataObject): string | undefined {
+	const jobId =
+		(typeof response.job_id === 'string' && response.job_id) ||
+		(typeof (response.data as IDataObject | undefined)?.job_id === 'string' &&
+			((response.data as IDataObject).job_id as string));
+	if (!jobId) return undefined;
+	const status = String(
+		response.status ?? (response.data as IDataObject | undefined)?.status ?? '',
+	).toLowerCase();
+	if (status && TERMINAL_JOB_STATUSES.has(status)) return undefined;
+	return jobId;
+}
+
+async function pollJobUntilTerminal(
+	context: IExecuteFunctions,
+	jobId: string,
+	pollIntervalSecs: number,
+	timeoutSecs: number,
+	enableRetry: boolean,
+	itemIndex: number,
+): Promise<IDataObject> {
+	const deadline = Date.now() + Math.max(10, timeoutSecs) * 1000;
+	const intervalMs = Math.max(1, pollIntervalSecs) * 1000;
+	while (Date.now() < deadline) {
+		await sleep(intervalMs);
+		const pollOptions: IHttpRequestOptions = {
+			method: 'GET',
+			baseURL: BASE_URL,
+			url: `/api/v1/jobs/${encodeURIComponent(jobId)}`,
+			json: true,
+			headers: { 'User-Agent': USER_AGENT },
+		};
+		const jobResp = await requestWithBackoff(context, pollOptions, enableRetry, itemIndex);
+		const status = String(
+			jobResp.status ?? (jobResp.data as IDataObject | undefined)?.status ?? '',
+		).toLowerCase();
+		if (status && TERMINAL_JOB_STATUSES.has(status)) {
+			return jobResp;
+		}
+	}
+	throw new NodeOperationError(
+		context.getNode(),
+		`EveryInfra async job "${jobId}" did not reach a terminal status within ${timeoutSecs}s`,
+		{ itemIndex },
+	);
+}
+
+function buildRequest(
+	context: IExecuteFunctions,
+	itemIndex: number,
+): { options: IHttpRequestOptions; shouldAutoPoll: boolean } {
 	const resource = context.getNodeParameter('resource', itemIndex) as string;
 	const operation = context.getNodeParameter('operation', itemIndex) as string;
+	const reliability = context.getNodeParameter('reliabilityOptions', itemIndex, {}) as IDataObject;
+	const executionMode = String(reliability.executionMode ?? 'auto');
+	const sendIdempotencyKey = reliability.sendIdempotencyKey !== false;
+
+	const headers: IDataObject = { 'User-Agent': USER_AGENT };
+	if (sendIdempotencyKey) {
+		headers['Idempotency-Key'] = makeIdempotencyKey(itemIndex);
+	}
+
 	const options: IHttpRequestOptions = {
 		method: 'GET',
 		baseURL: BASE_URL,
 		url: '',
 		json: true,
-		headers: { 'User-Agent': 'n8n-nodes-everyinfra' },
+		headers,
 	};
 
-	if (resource === 'data' && operation === 'call') {
+	if (resource === 'preset') {
+		const preset = PRESET_BY_ID[operation];
+		if (!preset) {
+			throw new NodeOperationError(context.getNode(), `Unknown preset "${operation}"`, {
+				itemIndex,
+			});
+		}
+		const additional = context.getNodeParameter('presetAdditionalFields', itemIndex, {}) as IDataObject;
+		const params: IDataObject = {};
+		if (additional.limit !== undefined && Number(additional.limit) > 0) {
+			params.limit = Number(additional.limit);
+		}
+		if (additional.page !== undefined && Number(additional.page) > 0) {
+			params.page = Number(additional.page);
+		}
+		if (additional.sort) {
+			params.sort = String(additional.sort);
+		}
+		if (additional.minRating !== undefined && Number(additional.minRating) > 0) {
+			params.min_rating = Number(additional.minRating);
+		}
+		if (additional.countryOverride) {
+			params.country = String(additional.countryOverride);
+		}
+
+		if (preset.inputKind === 'keyword') {
+			params.keyword = context.getNodeParameter('presetKeyword', itemIndex) as string;
+		} else if (preset.inputKind === 'url') {
+			params.url = context.getNodeParameter('presetUrl', itemIndex) as string;
+		} else if (preset.inputKind === 'username') {
+			params.username = context.getNodeParameter('presetUsername', itemIndex) as string;
+		} else if (preset.inputKind === 'category') {
+			params.category = context.getNodeParameter('presetCategory', itemIndex) as string;
+			const city = context.getNodeParameter('presetCity', itemIndex, '') as string;
+			const country = context.getNodeParameter('presetCountry', itemIndex, 'us') as string;
+			if (city) params.city = city;
+			if (country) params.country = country;
+		} else if (preset.inputKind === 'prompts') {
+			const promptText = context.getNodeParameter('presetPrompt', itemIndex) as string;
+			params.prompts = promptText
+				.split('\n')
+				.map((line) => line.trim())
+				.filter(Boolean);
+			const country = context.getNodeParameter('presetCountry', itemIndex, 'us') as string;
+			if (country) params.country = country;
+		}
+		const body: IDataObject = {
+			platform: preset.platform,
+			action: preset.action,
+			params,
+		};
+		if (executionMode === 'async' || (executionMode === 'auto' && preset.defaultAsync)) {
+			body.mode = 'async';
+		}
 		options.method = 'POST';
 		options.url = '/api/v1/social';
-		options.body = {
-			platform: context.getNodeParameter('platform', itemIndex) as string,
+		options.body = body;
+		return { options, shouldAutoPoll: executionMode !== 'sync' };
+	}
+
+	if (resource === 'transcript') {
+		const spec = TRANSCRIPT_BY_ID[operation];
+		if (!spec) {
+			throw new NodeOperationError(
+				context.getNode(),
+				`Unknown video transcript platform "${operation}"`,
+				{ itemIndex },
+			);
+		}
+		const additional = context.getNodeParameter(
+			'transcriptAdditionalFields',
+			itemIndex,
+			{},
+		) as IDataObject;
+		const params: IDataObject = {
+			url: context.getNodeParameter('transcriptUrl', itemIndex) as string,
+		};
+		if (additional.language) {
+			params.language = String(additional.language);
+		}
+		const body: IDataObject = {
+			platform: spec.platform,
+			action: spec.action,
+			params,
+		};
+		if (executionMode === 'async') body.mode = 'async';
+		options.method = 'POST';
+		options.url = '/api/v1/social';
+		options.body = body;
+		return { options, shouldAutoPoll: executionMode !== 'sync' };
+	}
+
+	if (resource === 'data' && operation === 'call') {
+		const platformSelection = context.getNodeParameter('platform', itemIndex) as string;
+		const platform =
+			platformSelection === '__custom__'
+				? (context.getNodeParameter('customPlatform', itemIndex) as string)
+				: platformSelection;
+		const body: IDataObject = {
+			platform,
 			action: context.getNodeParameter('action', itemIndex) as string,
 			params: parseJsonParameter(context, 'params', itemIndex),
 		};
-	} else if (resource === 'data' && operation === 'catalog') {
+		if (executionMode === 'async') body.mode = 'async';
+		options.method = 'POST';
+		options.url = '/api/v1/social';
+		options.body = body;
+		return { options, shouldAutoPoll: executionMode !== 'sync' };
+	}
+
+	if (resource === 'data' && operation === 'catalog') {
 		options.url = '/api/v1/social/catalog';
 		const platform = context.getNodeParameter('catalogPlatform', itemIndex, '') as string;
 		options.qs = platform ? { platform } : { compact: 1 };
-	} else if (resource === 'search') {
+		return { options, shouldAutoPoll: false };
+	}
+
+	if (resource === 'search') {
 		options.method = 'POST';
 		options.url = '/api/v1/search';
 		options.body = {
 			tool: context.getNodeParameter('tool', itemIndex) as string,
 			params: parseJsonParameter(context, 'searchParams', itemIndex),
 		};
-	} else if (resource === 'captcha') {
-		options.method = 'POST';
-		options.url = '/api/v1/captcha';
-		options.body = {
-			...parseJsonParameter(context, 'captchaParams', itemIndex),
-			type: context.getNodeParameter('captchaType', itemIndex) as string,
-		};
-	} else if (resource === 'account') {
-		options.url = '/api/v1/account';
-	} else {
-		throw new NodeOperationError(
-			context.getNode(),
-			`Unsupported operation "${resource}: ${operation}"`,
-			{ itemIndex },
-		);
+		return { options, shouldAutoPoll: executionMode !== 'sync' };
 	}
-	return options;
+
+	if (resource === 'account') {
+		options.url = '/api/v1/account';
+		return { options, shouldAutoPoll: false };
+	}
+
+	throw new NodeOperationError(
+		context.getNode(),
+		`Unsupported operation "${resource}: ${operation}"`,
+		{ itemIndex },
+	);
 }
+
+const KEYWORD_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'keyword').map((p) => p.id);
+const URL_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'url').map((p) => p.id);
+const USERNAME_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'username').map((p) => p.id);
+const CATEGORY_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'category').map((p) => p.id);
+const PROMPT_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'prompts').map((p) => p.id);
 
 export class EveryInfra implements INodeType {
 	description: INodeTypeDescription = {
@@ -111,7 +584,7 @@ export class EveryInfra implements INodeType {
 		version: 1,
 		subtitle: '={{$parameter["resource"] + ": " + $parameter["operation"]}}',
 		description:
-			'Structured public data from 114 platforms, web search and CAPTCHA solving with one API key',
+			'Structured public data from 121 platforms (873 APIs), platform-native video transcripts, and 17 web search tools behind one API key. Supports AI Agent tool usage.',
 		defaults: {
 			name: 'EveryInfra',
 		},
@@ -131,12 +604,62 @@ export class EveryInfra implements INodeType {
 				type: 'options',
 				noDataExpression: true,
 				options: [
-					{ name: 'Account', value: 'account' },
-					{ name: 'CAPTCHA', value: 'captcha' },
-					{ name: 'Data', value: 'data' },
-					{ name: 'Web Search', value: 'search' },
+					{
+						name: 'Account',
+						value: 'account',
+						description: 'Inspect account balance, rate limit and recent 24-hour usage',
+					},
+					{
+						name: 'Data (All 121 Platforms)',
+						value: 'data',
+						description: 'Call any of 873 structured data APIs across 121 platforms with live catalog discovery',
+					},
+					{
+						name: 'Quick Platform Preset (Zero-JSON)',
+						value: 'preset',
+						description: 'Ready-to-use forms for Top 15 high-demand social, e-commerce, B2B and AI search platforms',
+					},
+					{
+						name: 'Video Transcript (By Platform)',
+						value: 'transcript',
+						description:
+							'Platform-native video transcripts & subtitles for YouTube, TikTok, Douyin, Bilibili, X, Reddit, Facebook, LinkedIn and Youku',
+					},
+					{
+						name: 'Web Search (17 Tools)',
+						value: 'search',
+						description: 'Run web, news, scholar, forum, shopping, places, semantic, read, map, crawl or crosscheck search',
+					},
 				],
-				default: 'data',
+				default: 'preset',
+			},
+			{
+				displayName: 'Preset Action',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { resource: ['preset'] } },
+				options: QUICK_PRESETS.map((p) => ({
+					name: p.name,
+					value: p.id,
+					description: p.description,
+					action: p.name,
+				})),
+				default: 'xiaohongshu_search',
+			},
+			{
+				displayName: 'Video Platform',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { resource: ['transcript'] } },
+				options: TRANSCRIPT_PLATFORMS.map((p) => ({
+					name: p.name,
+					value: p.value,
+					description: p.description,
+					action: `Extract ${p.name}`,
+				})),
+				default: 'youtube_transcript',
 			},
 			{
 				displayName: 'Operation',
@@ -148,13 +671,13 @@ export class EveryInfra implements INodeType {
 					{
 						name: 'Call Capability',
 						value: 'call',
-						description: 'Run one platform capability, for example xiaohongshu search',
+						description: 'Call any of 873 platform capabilities across 121 platforms',
 						action: 'Call a data capability',
 					},
 					{
 						name: 'List Capabilities',
 						value: 'catalog',
-						description: 'List platforms, actions, required parameters and prices',
+						description: 'List platforms, actions, required parameters and USD prices',
 						action: 'List data capabilities',
 					},
 				],
@@ -170,7 +693,7 @@ export class EveryInfra implements INodeType {
 					{
 						name: 'Run Tool',
 						value: 'search',
-						description: 'Run one web search tool',
+						description: 'Run one of 17 web search and page-retrieval tools',
 						action: 'Run a web search tool',
 					},
 				],
@@ -181,52 +704,203 @@ export class EveryInfra implements INodeType {
 				name: 'operation',
 				type: 'options',
 				noDataExpression: true,
-				displayOptions: { show: { resource: ['captcha'] } },
-				options: [
-					{
-						name: 'Solve',
-						value: 'solve',
-						description: 'Solve a CAPTCHA and return a ready-to-use solution',
-						action: 'Solve a CAPTCHA',
-					},
-				],
-				default: 'solve',
-			},
-			{
-				displayName: 'Operation',
-				name: 'operation',
-				type: 'options',
-				noDataExpression: true,
 				displayOptions: { show: { resource: ['account'] } },
 				options: [
 					{
-						name: 'Get',
+						name: 'Get Balance & Usage',
 						value: 'get',
-						description: 'Get the balance, rate limit and last 24 hours of usage',
+						description: 'Get the USD balance, rate limit and last 24 hours of usage',
 						action: 'Get account balance and usage',
 					},
 				],
 				default: 'get',
 			},
+			// --- Preset inputs ---
 			{
-				displayName: 'Platform',
+				displayName: 'Keyword',
+				name: 'presetKeyword',
+				type: 'string',
+				required: true,
+				default: '',
+				placeholder: 'wireless earbuds',
+				description: 'Search keyword for the selected platform preset',
+				displayOptions: { show: { resource: ['preset'], operation: KEYWORD_PRESETS } },
+			},
+			{
+				displayName: 'Target URL',
+				name: 'presetUrl',
+				type: 'string',
+				required: true,
+				default: '',
+				placeholder: 'https://www.amazon.com/dp/B09XS7JWHH',
+				description: 'Full product or post URL for the selected platform preset',
+				displayOptions: { show: { resource: ['preset'], operation: URL_PRESETS } },
+			},
+			{
+				displayName: 'Username',
+				name: 'presetUsername',
+				type: 'string',
+				required: true,
+				default: '',
+				placeholder: 'openai',
+				description: 'Public handle or username without @',
+				displayOptions: { show: { resource: ['preset'], operation: USERNAME_PRESETS } },
+			},
+			{
+				displayName: 'Business Category',
+				name: 'presetCategory',
+				type: 'string',
+				required: true,
+				default: 'coffee_shop',
+				placeholder: 'coffee_shop',
+				description: 'Local business category for Google Maps business listings',
+				displayOptions: { show: { resource: ['preset'], operation: CATEGORY_PRESETS } },
+			},
+			{
+				displayName: 'City',
+				name: 'presetCity',
+				type: 'string',
+				default: 'Seattle',
+				placeholder: 'Seattle',
+				description: 'Target city for local business listings',
+				displayOptions: { show: { resource: ['preset'], operation: CATEGORY_PRESETS } },
+			},
+			{
+				displayName: 'Prompts (One Per Line)',
+				name: 'presetPrompt',
+				type: 'string',
+				typeOptions: { rows: 3 },
+				required: true,
+				default: 'best web scraping API',
+				description: 'One or more prompts (newline-separated) to check brand citations',
+				displayOptions: { show: { resource: ['preset'], operation: PROMPT_PRESETS } },
+			},
+			{
+				displayName: 'Country Code',
+				name: 'presetCountry',
+				type: 'string',
+				default: 'us',
+				placeholder: 'us',
+				description: 'Two-letter ISO country code (for example us, gb, sg, jp)',
+				displayOptions: {
+					show: { resource: ['preset'], operation: [...CATEGORY_PRESETS, ...PROMPT_PRESETS] },
+				},
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'presetAdditionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: { show: { resource: ['preset'] } },
+				options: [
+					{
+						displayName: 'Country Code Override',
+						name: 'countryOverride',
+						type: 'string',
+						default: '',
+						placeholder: 'US',
+						description: 'Optional country filter supported by the target platform (for example US, SG, JP)',
+					},
+					{
+						displayName: 'Limit',
+						name: 'limit',
+						type: 'number',
+						typeOptions: {
+							minValue: 1,
+						},
+						default: 50,
+						description: 'Max number of results to return',
+					},
+					{
+						displayName: 'Minimum Rating',
+						name: 'minRating',
+						type: 'number',
+						default: 0,
+						description: 'Optional minimum star rating filter (for example 4.5 on Google Maps)',
+					},
+					{
+						displayName: 'Page',
+						name: 'page',
+						type: 'number',
+						default: 1,
+						description: 'Optional result page index',
+					},
+					{
+						displayName: 'Sort Order',
+						name: 'sort',
+						type: 'string',
+						default: '',
+						placeholder: 'relevance',
+						description: 'Optional sort key supported by the target platform',
+					},
+				],
+			},
+			// --- Video transcript inputs ---
+			{
+				displayName: 'Video or Post URL',
+				name: 'transcriptUrl',
+				type: 'string',
+				required: true,
+				default: '',
+				placeholder: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+				description:
+					'Full public video or post URL for the selected platform ($0.56/1K native captions; $2.50/1K min long-video ASR)',
+				displayOptions: { show: { resource: ['transcript'] } },
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'transcriptAdditionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: { show: { resource: ['transcript'] } },
+				options: [
+					{
+						displayName: 'Language',
+						name: 'language',
+						type: 'string',
+						default: '',
+						placeholder: 'en',
+						description: 'Optional preferred caption language code (for example en, zh-CN, ja)',
+					},
+				],
+			},
+			// --- Generic Data (All 121 Platforms) inputs ---
+			{
+				displayName: 'Platform Name or ID',
 				name: 'platform',
+				type: 'options',
+				typeOptions: {
+					loadOptionsMethod: 'getPlatforms',
+				},
+				required: true,
+				default: '',
+				description:
+					'Choose from the live catalog of 121 platforms, or select Custom Platform ID to enter one manually. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+				displayOptions: { show: { resource: ['data'], operation: ['call'] } },
+			},
+			{
+				displayName: 'Custom Platform ID',
+				name: 'customPlatform',
 				type: 'string',
 				required: true,
 				default: '',
 				placeholder: 'xiaohongshu',
 				description:
-					'Platform ID from the capability list, for example tiktok, amazon, google_maps or xiaohongshu',
-				displayOptions: { show: { resource: ['data'], operation: ['call'] } },
+					'Exact platform ID from the EveryInfra catalog, for example tiktok, amazon, google_maps_reviews or xiaohongshu',
+				displayOptions: {
+					show: { resource: ['data'], operation: ['call'], platform: ['__custom__'] },
+				},
 			},
 			{
 				displayName: 'Action',
 				name: 'action',
 				type: 'string',
 				required: true,
-				default: '',
+				default: 'search',
 				placeholder: 'search',
-				description: 'Action ID on that platform, for example search, comments or profile',
+				description: 'Action ID on that platform, for example search, comments, profile or transcript',
 				displayOptions: { show: { resource: ['data'], operation: ['call'] } },
 			},
 			{
@@ -236,7 +910,7 @@ export class EveryInfra implements INodeType {
 				required: true,
 				default: '{\n  "keyword": "AI tools",\n  "limit": 20\n}',
 				description:
-					'Parameters of the capability. Unknown parameters are rejected with an error that lists the accepted ones.',
+					'Parameters of the capability. Unknown parameters are rejected with an error listing the accepted keys.',
 				displayOptions: { show: { resource: ['data'], operation: ['call'] } },
 			},
 			{
@@ -246,9 +920,10 @@ export class EveryInfra implements INodeType {
 				default: '',
 				placeholder: 'tiktok',
 				description:
-					'Leave empty to list every platform; set a platform ID to also get its optional parameters and returned fields',
+					'Leave empty to list all 121 platforms; set a platform ID to inspect its actions, parameters and USD prices',
 				displayOptions: { show: { resource: ['data'], operation: ['catalog'] } },
 			},
+			// --- Search inputs ---
 			{
 				displayName: 'Tool',
 				name: 'tool',
@@ -263,29 +938,109 @@ export class EveryInfra implements INodeType {
 				type: 'json',
 				required: true,
 				default: '{\n  "q": "best web scraping API",\n  "num": 10\n}',
-				description: 'Parameters of the tool, for example q, URL, num',
+				description: 'Parameters for the selected search tool, for example q, URL or num',
 				displayOptions: { show: { resource: ['search'] } },
 			},
+			// --- Reliability, Async Polling & Overnight Backoff ---
 			{
-				displayName: 'CAPTCHA Type',
-				name: 'captchaType',
-				type: 'string',
-				required: true,
-				default: '',
-				placeholder: 'turnstile',
-				description: 'Type ID, for example turnstile, recaptcha_v2 or hcaptcha. See https://everyinfra.com/captcha.',
-				displayOptions: { show: { resource: ['captcha'] } },
-			},
-			{
-				displayName: 'Parameters (JSON)',
-				name: 'captchaParams',
-				type: 'json',
-				required: true,
-				default: '{\n  "website_url": "https://example.com",\n  "website_key": ""\n}',
-				description: 'Parameters required by the CAPTCHA type',
-				displayOptions: { show: { resource: ['captcha'] } },
+				displayName: 'Reliability & Async Options',
+				name: 'reliabilityOptions',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
+				displayOptions: { show: { resource: ['preset', 'transcript', 'data', 'search'] } },
+				options: [
+					{
+						displayName: 'Async Timeout (Seconds)',
+						name: 'timeoutSecs',
+						type: 'number',
+						default: 240,
+						description: 'Maximum total seconds to wait for an async job to finish',
+					},
+					{
+						displayName: 'Auto-Retry on 429/502/503/504',
+						name: 'enableRetry',
+						type: 'boolean',
+						default: true,
+						description:
+							'Whether to retry up to 3 times with exponential backoff (2s, 5s, 12s) on transient errors or timeouts',
+					},
+					{
+						displayName: 'Execution Mode',
+						name: 'executionMode',
+						type: 'options',
+						options: [
+							{
+								name: 'Auto (Poll Async Jobs Automatically)',
+								value: 'auto',
+								description: 'Automatically polls GET /api/v1/jobs/{job_id} when an async job is returned',
+							},
+							{
+								name: 'Force Async & Poll',
+								value: 'async',
+								description: 'Request async mode and poll until terminal status',
+							},
+							{
+								name: 'Sync Only (Return Raw Response)',
+								value: 'sync',
+								description: 'Return the initial response immediately without polling',
+							},
+						],
+						default: 'auto',
+					},
+					{
+						displayName: 'Poll Interval (Seconds)',
+						name: 'pollIntervalSecs',
+						type: 'number',
+						default: 3,
+						description: 'Delay between GET /api/v1/jobs/{job_id} polling requests',
+					},
+					{
+						displayName: 'Send Idempotency-Key Header',
+						name: 'sendIdempotencyKey',
+						type: 'boolean',
+						default: true,
+						description:
+							'Whether to attach a unique Idempotency-Key header per item to prevent double charges on retry',
+					},
+				],
 			},
 		],
+	};
+
+	methods = {
+		loadOptions: {
+			async getPlatforms(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+				try {
+					const response = (await this.helpers.httpRequestWithAuthentication.call(
+						this,
+						'everyInfraApi',
+						{
+							method: 'GET',
+							baseURL: BASE_URL,
+							url: '/api/v1/social/catalog',
+							qs: { compact: 1 },
+							json: true,
+							headers: { 'User-Agent': USER_AGENT },
+						},
+					)) as IDataObject;
+					const rawPlatforms = Array.isArray(response.platforms)
+						? (response.platforms as string[])
+						: [];
+					const options: INodePropertyOptions[] = rawPlatforms.sort().map((id) => ({
+						name: id,
+						value: id,
+					}));
+					options.unshift({
+						name: 'Custom Platform ID...',
+						value: '__custom__',
+					});
+					return options;
+				} catch {
+					return [{ name: 'Custom Platform ID...', value: '__custom__' }];
+				}
+			},
+		},
 	};
 
 	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
@@ -293,13 +1048,27 @@ export class EveryInfra implements INodeType {
 		const returnData: INodeExecutionData[] = [];
 
 		for (let itemIndex = 0; itemIndex < items.length; itemIndex++) {
-			const options = buildRequest(this, itemIndex);
+			const reliability = this.getNodeParameter('reliabilityOptions', itemIndex, {}) as IDataObject;
+			const enableRetry = reliability.enableRetry !== false;
+			const pollIntervalSecs = Number(reliability.pollIntervalSecs ?? 3);
+			const timeoutSecs = Number(reliability.timeoutSecs ?? 240);
+
+			const { options, shouldAutoPoll } = buildRequest(this, itemIndex);
 			try {
-				const response = (await this.helpers.httpRequestWithAuthentication.call(
-					this,
-					'everyInfraApi',
-					options,
-				)) as IDataObject;
+				let response = await requestWithBackoff(this, options, enableRetry, itemIndex);
+				if (shouldAutoPoll) {
+					const pendingJobId = needsJobPolling(response);
+					if (pendingJobId) {
+						response = await pollJobUntilTerminal(
+							this,
+							pendingJobId,
+							pollIntervalSecs,
+							timeoutSecs,
+							enableRetry,
+							itemIndex,
+						);
+					}
+				}
 				returnData.push({ json: response, pairedItem: { item: itemIndex } });
 			} catch (error) {
 				if (this.continueOnFail()) {
@@ -308,6 +1077,9 @@ export class EveryInfra implements INodeType {
 						pairedItem: { item: itemIndex },
 					});
 					continue;
+				}
+				if (error instanceof NodeOperationError) {
+					throw new NodeOperationError(this.getNode(), error.message, { itemIndex });
 				}
 				throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex });
 			}

@@ -4,7 +4,15 @@
 	"codexVersion": "1.0",
 	"categories": ["Data & Storage", "Development"],
 	"resources": {
-		"credentialDocumentation": [{ "url": "https://everyinfra.com/docs" }],
-		"primaryDocumentation": [{ "url": "https://github.com/everyinfra/n8n-nodes-everyinfra#readme" }]
+		"credentialDocumentation": [
+			{
+				"url": "https://everyinfra.com/en/docs?ref=d1-n8n-node-b1"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://everyinfra.com/en/mcp-server?ref=d1-n8n-mcp-b1"
+			}
+		]
 	}
 }

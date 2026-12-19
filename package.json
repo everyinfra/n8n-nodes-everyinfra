@@ -1,17 +1,24 @@
 {
   "name": "n8n-nodes-everyinfra",
-  "version": "0.1.2",
-  "description": "n8n node for EveryInfra: structured public data from 114 platforms, web search and CAPTCHA solving behind one API key.",
+  "version": "0.2.0",
+  "description": "Official n8n node & AI Agent tool for EveryInfra: structured public data from 121 platforms (873 APIs), platform-native video transcripts, and 17 web search tools behind one API key.",
   "license": "MIT",
-  "homepage": "https://everyinfra.com",
+  "homepage": "https://everyinfra.com/en/docs?ref=d1-n8n-pkg-b1",
   "keywords": [
     "n8n-community-node-package",
     "n8n",
+    "n8n-ai-tool",
     "everyinfra",
-    "scraper",
     "web-scraping",
+    "scraper-api",
     "web-search",
-    "captcha"
+    "video-transcript",
+    "tiktok",
+    "youtube",
+    "xiaohongshu",
+    "douyin",
+    "amazon",
+    "ai-agent"
   ],
   "author": {
     "name": "EveryInfra",
@@ -31,7 +38,8 @@
     "prepublishOnly": "n8n-node prerelease"
   },
   "files": [
-    "dist"
+    "dist",
+    "templates"
   ],
   "n8n": {
     "n8nNodesApiVersion": 1,

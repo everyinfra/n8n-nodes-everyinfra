@@ -1,76 +1,48 @@
 # n8n-nodes-everyinfra
 
-This is an n8n community node for [EveryInfra](https://everyinfra.com). It gives your n8n workflows one API key for three things:
+Official [EveryInfra](https://everyinfra.com/en/docs?ref=d1-n8n-readme-b1) community node & **AI Agent Tool** for [n8n](https://n8n.io).
 
-- **Data**: structured public data from 114 platforms (816 capabilities), for example TikTok, Amazon, Google Maps, Xiaohongshu, Reddit and LinkedIn.
-- **Web Search**: 17 search and reading tools (web, news, forum, scholar, shopping, places, read, crawl, map and more).
-- **CAPTCHA**: solve 52 CAPTCHA types and get a ready-to-use token.
+Collect structured public data from **121 platforms (873 APIs)**, extract **platform-native video transcripts**, and run **17 web search tools** behind one API key — starting at **$0.56 per 1,000 requests** (failed requests cost `$0`, prepaid USD balance never expires).
 
-The node is marked `usableAsTool`, so an n8n AI Agent can call it as a tool.
+## Why EveryInfra in n8n
 
-[Installation](#installation) · [Credentials](#credentials) · [Operations](#operations) · [Examples](#examples) · [Resources](#resources)
+- **Zero-JSON Quick Platform Presets (Top 15 Platforms)**: Built-in form inputs for Xiaohongshu (RedNote), Douyin, TikTok, TikTok Shop, YouTube, Instagram, Amazon, Shopee, Alibaba 1688, Taobao, X (Twitter), Reddit, LinkedIn Jobs, Google Maps business listings, ChatGPT & Perplexity citations.
+- **Platform-Native Video Transcripts (9 Platforms)**: Dedicated per-platform endpoints for `youtube/transcript`, `tiktok/transcript`, `douyin/transcript`, `bilibili/subtitles`, `twitter/video_transcript`, `reddit/post_transcript`, `facebook/post_transcript`, `linkedin/transcript`, and `youku/transcript` — from **$0.56/1K** native captions and **$2.50/1K min** long-video ASR.
+- **AI Agent Tool Ready (`usableAsTool: true`)**: Plug directly into n8n's AI Agent node (n8n `1.79.0+` with `N8N_COMMUNITY_PACKAGES_ALLOW_TOOL_USAGE=true`).
+- **Live 121-Platform Catalog Dropdown**: Dynamically fetches all 121 platforms via `GET /api/v1/social/catalog` inside n8n.
+- **Built-In Async Polling & Overnight Backoff**: Automatically polls `GET /api/v1/jobs/{job_id}` for long-running AI search / deep scraping jobs, retries transient `429/502/503/504` errors with exponential backoff (`2s -> 5s -> 12s`), and sends an `Idempotency-Key` header to prevent duplicate charges.
 
 ## Installation
 
-Follow the [community nodes installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) and install the package `n8n-nodes-everyinfra`.
+1. In n8n, open **Settings -> Community Nodes -> Install**.
+2. Enter `n8n-nodes-everyinfra` and confirm installation.
+3. Get an API key from [EveryInfra Console](https://everyinfra.com/app?ref=d1-n8n-install-b1).
+4. In n8n, add an **EveryInfra API** credential and paste your key.
 
-## Credentials
+> **Using n8n Cloud without Community Nodes?** Import any of our native HTTP Request templates or connect our hosted Remote MCP server (`https://everyinfra.com/mcp`, docs at [everyinfra.com/en/mcp-server](https://everyinfra.com/en/mcp-server?ref=d1-n8n-mcp-b1)).
 
-1. Create an API key in the [EveryInfra console](https://everyinfra.com/app).
-2. In n8n, add an **EveryInfra API** credential and paste the key.
+## Resources & Operations
 
-The credential test calls `GET /api/v1/account`, which is free.
-
-## Operations
-
-| Resource | Operation | API call |
+| Resource | What It Does | Pricing Reference (USD) |
 |---|---|---|
-| Data | Call Capability | `POST /api/v1/social` with `platform`, `action`, `params` |
-| Data | List Capabilities | `GET /api/v1/social/catalog` (all platforms, or one platform with its parameters and fields) |
-| Web Search | Run Tool | `POST /api/v1/search` with `tool`, `params` |
-| CAPTCHA | Solve | `POST /api/v1/captcha` with `type` and the type's parameters |
-| Account | Get | `GET /api/v1/account` (balance, rate limit, last 24 hours of usage) |
+| **Quick Platform Preset** | Zero-JSON forms for 17 high-demand actions across Top 15 platforms | From `$0.56 / 1K` calls |
+| **Video Transcript (By Platform)** | Per-platform transcript/subtitle extraction across 9 video platforms | `$0.56 / 1K` native captions; `$2.50 / 1K min` long-video ASR |
+| **Data (All 121 Platforms)** | Live platform dropdown + call any of 873 structured APIs or inspect catalog | Transparent per-capability USD pricing ([Pricing](https://everyinfra.com/en/pricing?ref=d1-n8n-price-b1)) |
+| **Web Search (17 Tools)** | `web`, `deep`, `news`, `forum`, `scholar`, `shopping`, `places`, `semantic`, `crosscheck`, `read`, `map`, `crawl`, and more | Pay-as-you-go USD |
+| **Account** | Check current USD balance, rate limit, and 24-hour usage | Free (`$0`) |
 
-Parameters are passed as JSON because each of the 816 capabilities has its own parameters. Use **List Capabilities** with a platform ID to see what a capability accepts. An unknown parameter or a wrong value returns a 422 error that lists the accepted parameters, so the request is not charged.
+## Bundled Workflow Templates (`templates/`)
 
-## Examples
+Import directly in n8n via **Workflow -> Import from File**:
 
-**Search Xiaohongshu notes**
+1. [`01-tiktok-shop-amazon-ecom.json`](./templates/01-tiktok-shop-amazon-ecom.json) — TikTok Shop + Amazon cross-border product research (`?ref=d1-n8n-ecom-b1`)
+2. [`02-xiaohongshu-douyin-social.json`](./templates/02-xiaohongshu-douyin-social.json) — Xiaohongshu & Douyin trending notes/videos monitor (`?ref=d1-n8n-soc-b1`)
+3. [`03-youtube-tiktok-video-transcript-ai.json`](./templates/03-youtube-tiktok-video-transcript-ai.json) — Platform-native YouTube / TikTok video transcript pipeline (`?ref=d1-n8n-video-b1`)
+4. [`04-google-maps-leads-chatgpt-citations.json`](./templates/04-google-maps-leads-chatgpt-citations.json) — Google Maps B2B business leads + ChatGPT brand citation tracker (`?ref=d1-n8n-lead-b1`)
 
-- Resource: Data, Operation: Call Capability
-- Platform: `xiaohongshu`, Action: `search`
-- Parameters: `{"keyword": "AI tools", "limit": 20}`
+## Links
 
-**Search the web**
-
-- Resource: Web Search, Tool: `web`
-- Parameters: `{"q": "best web scraping API", "num": 10}`
-
-**Read a page as text**
-
-- Resource: Web Search, Tool: `read`
-- Parameters: `{"url": "https://example.com/article"}`
-
-## Billing
-
-Calls are billed per request in USD from your EveryInfra balance; prices are listed on each platform page and on [everyinfra.com/pricing](https://everyinfra.com/pricing). Failed calls and empty results are not charged.
-
-## Compatibility
-
-Tested with n8n 1.x and `@n8n/node-cli` 0.57.
-
-## Resources
-
-- [EveryInfra documentation](https://everyinfra.com/docs)
-- [Full API reference for AI agents (llms-full.txt)](https://everyinfra.com/llms-full.txt)
-- [n8n community nodes documentation](https://docs.n8n.io/integrations/#community-nodes)
-
-<!-- company-info -->
-## Company
-
-EveryInfra LLC · 30 N Gould St, Ste N, Sheridan, WY 82801, USA · +1 (307) 418-3419 · [everyinfra.com](https://everyinfra.com)
-<!-- /company-info -->
-
-## License
-
-[MIT](LICENSE.md)
+- API Documentation: [everyinfra.com/en/docs](https://everyinfra.com/en/docs?ref=d1-n8n-docs-b1)
+- Pricing (USD): [everyinfra.com/en/pricing](https://everyinfra.com/en/pricing?ref=d1-n8n-price-b1)
+- Remote MCP Server: [everyinfra.com/en/mcp-server](https://everyinfra.com/en/mcp-server?ref=d1-n8n-mcp-b1)
+- Console & API Keys: [everyinfra.com/app](https://everyinfra.com/app?ref=d1-n8n-app-b1)

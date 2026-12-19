@@ -1,0 +1,85 @@
+{
+  "name": "EveryInfra — Xiaohongshu & Douyin Social Trend Monitor",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger-2",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "resource": "preset",
+        "operation": "xiaohongshu_search",
+        "presetKeyword": "露营装备",
+        "presetAdditionalFields": {},
+        "reliabilityOptions": {
+          "executionMode": "auto",
+          "enableRetry": true,
+          "sendIdempotencyKey": true
+        }
+      },
+      "id": "everyinfra-xhs-1",
+      "name": "EveryInfra Xiaohongshu Search",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [480, 220],
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "preset",
+        "operation": "douyin_search",
+        "presetKeyword": "露营装备",
+        "presetAdditionalFields": {},
+        "reliabilityOptions": {
+          "executionMode": "auto",
+          "enableRetry": true,
+          "sendIdempotencyKey": true
+        }
+      },
+      "id": "everyinfra-douyin-1",
+      "name": "EveryInfra Douyin Search",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [480, 380],
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## EveryInfra Social Monitor (Xiaohongshu + Douyin)\nGet an API key at https://everyinfra.com/app?ref=d1-n8n-soc-b1\nDocs: https://everyinfra.com/en/docs?ref=d1-n8n-soc-b1",
+        "height": 140,
+        "width": 380
+      },
+      "id": "note-2",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [200, 80]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          { "node": "EveryInfra Xiaohongshu Search", "type": "main", "index": 0 },
+          { "node": "EveryInfra Douyin Search", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

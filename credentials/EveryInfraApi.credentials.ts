@@ -13,7 +13,7 @@ export class EveryInfraApi implements ICredentialType {
 
 	icon: Icon = { light: 'file:../icons/everyinfra.svg', dark: 'file:../icons/everyinfra.dark.svg' };
 
-	documentationUrl = 'https://everyinfra.com/docs';
+	documentationUrl = 'https://everyinfra.com/en/docs?ref=d1-n8n-cred-b1';
 
 	properties: INodeProperties[] = [
 		{
@@ -22,7 +22,7 @@ export class EveryInfraApi implements ICredentialType {
 			type: 'string',
 			typeOptions: { password: true },
 			default: '',
-			description: 'Create a key in the EveryInfra console at https://everyinfra.com/app',
+			description: 'Create an API key in the EveryInfra console at https://everyinfra.com/app?ref=d1-n8n-key-b1',
 		},
 	];
 

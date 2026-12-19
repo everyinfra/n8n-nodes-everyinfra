@@ -1,0 +1,92 @@
+{
+  "name": "EveryInfra — Google Maps B2B Leads & ChatGPT Brand Citations",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger-4",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "resource": "preset",
+        "operation": "google_maps_business_listings",
+        "presetCategory": "coffee_shop",
+        "presetCity": "Seattle",
+        "presetCountry": "us",
+        "presetAdditionalFields": {
+          "minRating": 4.5
+        },
+        "reliabilityOptions": {
+          "executionMode": "auto",
+          "enableRetry": true,
+          "sendIdempotencyKey": true
+        }
+      },
+      "id": "everyinfra-gmaps-1",
+      "name": "EveryInfra Google Maps Leads",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [500, 220],
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "preset",
+        "operation": "chatgpt_answer",
+        "presetPrompt": "best web scraping API for TikTok and Amazon",
+        "presetCountry": "us",
+        "presetAdditionalFields": {},
+        "reliabilityOptions": {
+          "executionMode": "auto",
+          "enableRetry": true,
+          "sendIdempotencyKey": true,
+          "pollIntervalSecs": 3,
+          "timeoutSecs": 240
+        }
+      },
+      "id": "everyinfra-chatgpt-1",
+      "name": "EveryInfra ChatGPT Brand Citations",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [500, 380],
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## B2B Leads + AI Brand Citation Monitor\nChatGPT preset runs async and auto-polls GET /api/v1/jobs/{job_id}.\nGet API Key: https://everyinfra.com/app?ref=d1-n8n-lead-b1",
+        "height": 150,
+        "width": 420
+      },
+      "id": "note-4",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [200, 80]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          { "node": "EveryInfra Google Maps Leads", "type": "main", "index": 0 },
+          { "node": "EveryInfra ChatGPT Brand Citations", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

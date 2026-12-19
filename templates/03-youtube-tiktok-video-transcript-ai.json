@@ -1,0 +1,60 @@
+{
+  "name": "EveryInfra — Platform-Native YouTube & TikTok Video Transcript Pipeline",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger-3",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "resource": "transcript",
+        "operation": "youtube_transcript",
+        "transcriptUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "transcriptAdditionalFields": {},
+        "reliabilityOptions": {
+          "executionMode": "auto",
+          "enableRetry": true,
+          "sendIdempotencyKey": true
+        }
+      },
+      "id": "everyinfra-yt-tr-1",
+      "name": "EveryInfra YouTube Transcript",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [500, 300],
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Platform-Native Video Transcripts\nSwitch Video Platform to YouTube, TikTok, Douyin, Bilibili, X, Reddit, Facebook, LinkedIn or Youku.\nPricing: $0.56/1K native captions; $2.50/1K min long-video ASR.\nDocs: https://everyinfra.com/en/youtube-api?ref=d1-n8n-video-b1",
+        "height": 160,
+        "width": 440
+      },
+      "id": "note-3",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [200, 80]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          { "node": "EveryInfra YouTube Transcript", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}
