@@ -1,0 +1,85 @@
+{
+  "name": "EveryInfra — Xiaohongshu Note Search & Batch Comments Sentiment Export",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger-5",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "resource": "preset",
+        "operation": "xiaohongshu_search",
+        "presetKeyword": "露营装备",
+        "presetAdditionalFields": {},
+        "reliabilityOptions": {
+          "executionMode": "auto",
+          "enableRetry": true,
+          "sendIdempotencyKey": true
+        }
+      },
+      "id": "everyinfra-xhs-search-5",
+      "name": "1. Search Xiaohongshu Notes ($5.56/1K)",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [460, 220],
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "preset",
+        "operation": "xiaohongshu_comments_batch",
+        "presetUrls": "https://www.xiaohongshu.com/explore/EXAMPLE_NOTE_ID_1\nhttps://www.xiaohongshu.com/explore/EXAMPLE_NOTE_ID_2",
+        "presetAdditionalFields": {},
+        "reliabilityOptions": {
+          "executionMode": "auto",
+          "enableRetry": true,
+          "sendIdempotencyKey": true
+        }
+      },
+      "id": "everyinfra-xhs-comments-5",
+      "name": "2. Batch Export Comments (comments_batch)",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [460, 400],
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Xiaohongshu (RedNote) Brand Sentiment & Batch Comments\n21 sync Xiaohongshu APIs: 20 endpoints at $5.56/1K + Pugongying creator square at $16.00/1K.\nFull Xiaohongshu API docs: https://everyinfra.com/en/xiaohongshu-api?ref=d1-xhs-wf-b1",
+        "height": 150,
+        "width": 460
+      },
+      "id": "note-5",
+      "name": "Xiaohongshu Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [200, 60]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          { "node": "1. Search Xiaohongshu Notes ($5.56/1K)", "type": "main", "index": 0 },
+          { "node": "2. Batch Export Comments (comments_batch)", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

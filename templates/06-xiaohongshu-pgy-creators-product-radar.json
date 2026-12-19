@@ -1,0 +1,85 @@
+{
+  "name": "EveryInfra — Xiaohongshu Pugongying Creator Screening & Product Radar",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger-6",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "resource": "preset",
+        "operation": "xiaohongshu_pgy_content_square",
+        "presetKeyword": "美妆测评",
+        "presetAdditionalFields": {},
+        "reliabilityOptions": {
+          "executionMode": "auto",
+          "enableRetry": true,
+          "sendIdempotencyKey": true
+        }
+      },
+      "id": "everyinfra-xhs-pgy-6",
+      "name": "1. Pugongying Creator Square ($16.00/1K)",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [460, 220],
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "preset",
+        "operation": "xiaohongshu_product_search",
+        "presetKeyword": "防晒霜",
+        "presetAdditionalFields": {},
+        "reliabilityOptions": {
+          "executionMode": "auto",
+          "enableRetry": true,
+          "sendIdempotencyKey": true
+        }
+      },
+      "id": "everyinfra-xhs-prod-6",
+      "name": "2. Xiaohongshu Product Search ($5.56/1K)",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [460, 400],
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Xiaohongshu Pugongying Creator Screening & Product Selection\nNo platform cookies or browser needed. 21 sync Xiaohongshu endpoints.\nDocs & Pricing: https://everyinfra.com/en/xiaohongshu-api?ref=d1-xhs-wf-b1",
+        "height": 150,
+        "width": 460
+      },
+      "id": "note-6",
+      "name": "Xiaohongshu Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [200, 60]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          { "node": "1. Pugongying Creator Square ($16.00/1K)", "type": "main", "index": 0 },
+          { "node": "2. Xiaohongshu Product Search ($5.56/1K)", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

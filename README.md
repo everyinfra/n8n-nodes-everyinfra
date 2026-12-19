@@ -31,6 +31,17 @@ Collect structured public data from **121 platforms (873 APIs)**, extract **plat
 | **Web Search (17 Tools)** | `web`, `deep`, `news`, `forum`, `scholar`, `shopping`, `places`, `semantic`, `crosscheck`, `read`, `map`, `crawl`, and more | Pay-as-you-go USD |
 | **Account** | Check current USD balance, rate limit, and 24-hour usage | Free (`$0`) |
 
+## Featured: Xiaohongshu (RedNote) 6 High-Demand Workflows
+
+No login, no cookies, no local browser — **21 sync Xiaohongshu APIs** (20 endpoints at **$5.56 / 1K**, Pugongying `pgy_content_square` at **$16.00 / 1K**). Full reference: [everyinfra.com/en/xiaohongshu-api](https://everyinfra.com/en/xiaohongshu-api?ref=d1-xhs-wf-b1).
+
+1. **Note Search & Trend Monitoring**: `xiaohongshu / search` (`$5.56/1K`)
+2. **Batch Comments Export**: `xiaohongshu / comments_batch` (`$5.56/1K`)
+3. **Pugongying Creator Screening**: `xiaohongshu / pgy_content_square` (`$16.00/1K`)
+4. **Brand & KOL Discovery**: `xiaohongshu / search_users` + `profile` + `user_posts` (`$5.56/1K`)
+5. **Product Selection & Reviews**: `xiaohongshu / product_search` + `product_detail` + `reviews` (`$5.56/1K`)
+6. **Hot Topics & Note Detail**: `xiaohongshu / trending` + `note` (`$5.56/1K`)
+
 ## Bundled Workflow Templates (`templates/`)
 
 Import directly in n8n via **Workflow -> Import from File**:
@@ -39,6 +50,8 @@ Import directly in n8n via **Workflow -> Import from File**:
 2. [`02-xiaohongshu-douyin-social.json`](./templates/02-xiaohongshu-douyin-social.json) — Xiaohongshu & Douyin trending notes/videos monitor (`?ref=d1-n8n-soc-b1`)
 3. [`03-youtube-tiktok-video-transcript-ai.json`](./templates/03-youtube-tiktok-video-transcript-ai.json) — Platform-native YouTube / TikTok video transcript pipeline (`?ref=d1-n8n-video-b1`)
 4. [`04-google-maps-leads-chatgpt-citations.json`](./templates/04-google-maps-leads-chatgpt-citations.json) — Google Maps B2B business leads + ChatGPT brand citation tracker (`?ref=d1-n8n-lead-b1`)
+5. [`05-xiaohongshu-comments-batch-sentiment.json`](./templates/05-xiaohongshu-comments-batch-sentiment.json) — Xiaohongshu note search + `comments_batch` brand sentiment export ([Xiaohongshu API](https://everyinfra.com/en/xiaohongshu-api?ref=d1-xhs-wf-b1))
+6. [`06-xiaohongshu-pgy-creators-product-radar.json`](./templates/06-xiaohongshu-pgy-creators-product-radar.json) — Xiaohongshu Pugongying (`pgy_content_square`) creator screening + `product_search` selection radar ([Xiaohongshu API](https://everyinfra.com/en/xiaohongshu-api?ref=d1-xhs-wf-b1))
 
 ## Links
 

@@ -12,7 +12,7 @@ import type {
 import { NodeApiError, NodeConnectionTypes, NodeOperationError, sleep } from 'n8n-workflow';
 
 const BASE_URL = 'https://api.everyinfra.com';
-const USER_AGENT = 'n8n-nodes-everyinfra/0.2.0';
+const USER_AGENT = 'n8n-nodes-everyinfra/0.2.1';
 const RETRYABLE_STATUS_CODES = new Set([429, 502, 503, 504]);
 const RETRY_DELAYS_MS = [2000, 5000, 12000];
 const TERMINAL_JOB_STATUSES = new Set([
@@ -30,7 +30,7 @@ interface PresetSpec {
 	description: string;
 	platform: string;
 	action: string;
-	inputKind: 'keyword' | 'url' | 'username' | 'category' | 'prompts';
+	inputKind: 'keyword' | 'url' | 'urls' | 'username' | 'category' | 'prompts';
 	defaultAsync?: boolean;
 }
 
@@ -158,11 +158,43 @@ const QUICK_PRESETS: PresetSpec[] = [
 		inputKind: 'keyword',
 	},
 	{
+		id: 'xiaohongshu_comments_batch',
+		name: 'Xiaohongshu — Batch Export Note Comments',
+		description: 'Batch export comments across multiple Xiaohongshu (RedNote) note URLs ($5.56/1K sync)',
+		platform: 'xiaohongshu',
+		action: 'comments_batch',
+		inputKind: 'urls',
+	},
+	{
+		id: 'xiaohongshu_pgy_content_square',
+		name: 'Xiaohongshu — Pugongying Creator Discovery',
+		description: 'Screen Xiaohongshu Pugongying (pgy_content_square) creators by keyword ($16.00/1K sync)',
+		platform: 'xiaohongshu',
+		action: 'pgy_content_square',
+		inputKind: 'keyword',
+	},
+	{
+		id: 'xiaohongshu_product_search',
+		name: 'Xiaohongshu — Search Marketplace Products',
+		description: 'Search Xiaohongshu (RedNote) shop products for e-commerce selection ($5.56/1K sync)',
+		platform: 'xiaohongshu',
+		action: 'product_search',
+		inputKind: 'keyword',
+	},
+	{
 		id: 'xiaohongshu_search',
 		name: 'Xiaohongshu — Search Notes',
-		description: 'Search public Xiaohongshu (RedNote) notes by keyword',
+		description: 'Search public Xiaohongshu (RedNote) notes by keyword ($5.56/1K sync)',
 		platform: 'xiaohongshu',
 		action: 'search',
+		inputKind: 'keyword',
+	},
+	{
+		id: 'xiaohongshu_search_users',
+		name: 'Xiaohongshu — Search Creators & Brands',
+		description: 'Search Xiaohongshu (RedNote) creators and brand accounts by keyword ($5.56/1K sync)',
+		platform: 'xiaohongshu',
+		action: 'search_users',
 		inputKind: 'keyword',
 	},
 	{
@@ -459,6 +491,12 @@ function buildRequest(
 			params.keyword = context.getNodeParameter('presetKeyword', itemIndex) as string;
 		} else if (preset.inputKind === 'url') {
 			params.url = context.getNodeParameter('presetUrl', itemIndex) as string;
+		} else if (preset.inputKind === 'urls') {
+			const urlsText = context.getNodeParameter('presetUrls', itemIndex) as string;
+			params.urls = urlsText
+				.split('\n')
+				.map((line) => line.trim())
+				.filter(Boolean);
 		} else if (preset.inputKind === 'username') {
 			params.username = context.getNodeParameter('presetUsername', itemIndex) as string;
 		} else if (preset.inputKind === 'category') {
@@ -571,6 +609,7 @@ function buildRequest(
 
 const KEYWORD_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'keyword').map((p) => p.id);
 const URL_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'url').map((p) => p.id);
+const URLS_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'urls').map((p) => p.id);
 const USERNAME_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'username').map((p) => p.id);
 const CATEGORY_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'category').map((p) => p.id);
 const PROMPT_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'prompts').map((p) => p.id);
@@ -735,6 +774,17 @@ export class EveryInfra implements INodeType {
 				placeholder: 'https://www.amazon.com/dp/B09XS7JWHH',
 				description: 'Full product or post URL for the selected platform preset',
 				displayOptions: { show: { resource: ['preset'], operation: URL_PRESETS } },
+			},
+			{
+				displayName: 'Note URLs (One Per Line)',
+				name: 'presetUrls',
+				type: 'string',
+				typeOptions: { rows: 4 },
+				required: true,
+				default: '',
+				placeholder: 'https://www.xiaohongshu.com/explore/...\nhttps://www.xiaohongshu.com/explore/...',
+				description: 'Multiple public Xiaohongshu note URLs (one per line) for comments_batch export',
+				displayOptions: { show: { resource: ['preset'], operation: URLS_PRESETS } },
 			},
 			{
 				displayName: 'Username',
