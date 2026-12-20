@@ -16,7 +16,7 @@ Collect structured public data from **126 platforms (944 APIs)**, extract **plat
 
 1. In n8n, open **Settings -> Community Nodes -> Install**.
 2. Enter `n8n-nodes-everyinfra` and confirm installation.
-3. Get an API key from [EveryInfra Console](https://everyinfra.com/app?ref=d1-n8n-install-b1).
+3. Get an API key from [EveryInfra Console](https://everyinfra.com/app?ref=d1-n8n-cred-b1).
 4. In n8n, add an **EveryInfra API** credential and paste your key.
 
 > **Using n8n Cloud without Community Nodes?** Import any of our native HTTP Request templates or connect our hosted Remote MCP server (`https://everyinfra.com/mcp`, docs at [everyinfra.com/en/mcp-server](https://everyinfra.com/en/mcp-server?ref=d1-n8n-mcp-b1)).

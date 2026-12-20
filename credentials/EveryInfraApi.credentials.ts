@@ -13,7 +13,7 @@ export class EveryInfraApi implements ICredentialType {
 
 	icon: Icon = { light: 'file:../icons/everyinfra.svg', dark: 'file:../icons/everyinfra.dark.svg' };
 
-	documentationUrl = 'https://everyinfra.com/en/docs?ref=d1-n8n-cred-b1';
+	documentationUrl = 'https://everyinfra.com/app?ref=d1-n8n-cred-b1';
 
 	properties: INodeProperties[] = [
 		{
