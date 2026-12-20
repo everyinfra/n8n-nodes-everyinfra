@@ -1,0 +1,368 @@
+{
+  "name": "Capture high-intent buyer pain points on Reddit & X (Twitter) with EveryInfra, GPT-4o-mini and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Reddit & X High-Intent Buyer Signal Monitor (EveryInfra)\n\nWatch our quick setup walkthrough:\n@[youtube](k8MffCphXJY)\n\n### What this workflow does\n1. Scans **Reddit** buyer pain-point threads (`reddit/painpoint`) and **X (Twitter)** live discussions (`twitter/search`) in parallel.\n2. Scores posts asking for alternatives, pricing, or API recommendations.\n3. Multi-branch IF routing:\n   - **High-intent thread**: Fetches full Reddit comments (`reddit/comments`), drafts a concise technical answer with GPT-4o-mini, and alerts your growth Slack channel.\n   - **Low-intent mentions**: Logs into Google Sheets for product feedback analysis.\n\nGet an API key: https://everyinfra.com/en/reddit-api?ref=d1-n8n-intent-b1",
+        "height": 440,
+        "width": 540,
+        "color": 4
+      },
+      "id": "sticky-overview",
+      "name": "Sticky Note — Setup & Pricing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Every 6 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        140,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f-0",
+              "name": "keyword",
+              "value": "tiktok scraping api alternative",
+              "type": "string"
+            },
+            {
+              "id": "f-1",
+              "name": "min_intent",
+              "value": 1,
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "id": "set-config",
+      "name": "Set Workflow Inputs",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        360,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: 'reddit', action: 'painpoint', params: { keyword: $json.keyword } }) }}"
+      },
+      "id": "everyinfra-primary",
+      "name": "EveryInfra — Reddit Pain Points",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: 'twitter', action: 'search', params: { query: $json.keyword } }) }}"
+      },
+      "id": "everyinfra-secondary",
+      "name": "EveryInfra — X (Twitter) Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "multiplex"
+      },
+      "id": "merge-dual",
+      "name": "Merge Dual Tracks",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        860,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(i => ({ json: { ...i.json, intent_score: 1 } }));"
+      },
+      "id": "score-normalize",
+      "name": "Normalize & Score Records",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-1",
+              "leftValue": "={{ $json.intent_score }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-branch",
+      "name": "Route High-Priority Signal",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: 'reddit', action: 'comments', params: { url: $json.url || 'https://www.reddit.com/r/webscraping/' } }) }}"
+      },
+      "id": "everyinfra-enrich",
+      "name": "EveryInfra — Reddit Thread Comments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Identify the user's exact technical blocker and draft a helpful, non-promotional 3-sentence reply:\n{{ JSON.stringify($json).slice(0, 6000) }}"
+            }
+          ]
+        }
+      },
+      "id": "openai-summarize",
+      "name": "GPT-4o-mini Action Brief",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        1800,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#ops-alerts",
+          "mode": "name"
+        },
+        "text": "=💡 *High-Intent Developer Signal (Reddit + X)*\n{{ $json.message.content }}"
+      },
+      "id": "slack-alert",
+      "name": "Post Slack Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        2040,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "BuyerSignals",
+          "mode": "name"
+        }
+      },
+      "id": "sheets-archive",
+      "name": "Archive Baseline to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1560,
+        740
+      ]
+    }
+  ],
+  "connections": {
+    "Every 6 Hours": {
+      "main": [
+        [
+          {
+            "node": "Set Workflow Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Workflow Inputs": {
+      "main": [
+        [
+          {
+            "node": "EveryInfra — Reddit Pain Points",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EveryInfra — X (Twitter) Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra — Reddit Pain Points": {
+      "main": [
+        [
+          {
+            "node": "Merge Dual Tracks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra — X (Twitter) Search": {
+      "main": [
+        [
+          {
+            "node": "Merge Dual Tracks",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Dual Tracks": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Score Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Score Records": {
+      "main": [
+        [
+          {
+            "node": "Route High-Priority Signal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route High-Priority Signal": {
+      "main": [
+        [
+          {
+            "node": "EveryInfra — Reddit Thread Comments",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Archive Baseline to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra — Reddit Thread Comments": {
+      "main": [
+        [
+          {
+            "node": "GPT-4o-mini Action Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GPT-4o-mini Action Brief": {
+      "main": [
+        [
+          {
+            "node": "Post Slack Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

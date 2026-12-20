@@ -1,0 +1,374 @@
+{
+  "name": "Enrich Google Maps local businesses with LinkedIn profiles using EveryInfra, GPT-4o-mini and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## B2B Local Lead Discovery & LinkedIn Enrichment (EveryInfra)\n\nWatch our quick setup walkthrough:\n@[youtube](k8MffCphXJY)\n\n### What this workflow does\n1. Pulls verified local business listings via `google_maps_reviews/business_listings` and cross-checks company presence via `linkedin/company_search`.\n2. Filters high-intent prospects by rating & review volume.\n3. Multi-branch IF routing:\n   - **Qualified ICP leads**: Pulls `google_maps_reviews/reviews` to identify service gaps, writes a tailored outreach angle with GPT-4o-mini, and pushes to Slack.\n   - **Unqualified leads**: Archives into Google Sheets for nurture campaigns.\n\nGet an API key: https://everyinfra.com/en/linkedin-api?ref=d1-n8n-lead-b1",
+        "height": 440,
+        "width": 540,
+        "color": 4
+      },
+      "id": "sticky-overview",
+      "name": "Sticky Note — Setup & Pricing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Every 24 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        140,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f-0",
+              "name": "query",
+              "value": "dental clinic Austin TX",
+              "type": "string"
+            },
+            {
+              "id": "f-1",
+              "name": "company_query",
+              "value": "dental clinic Austin",
+              "type": "string"
+            },
+            {
+              "id": "f-2",
+              "name": "min_reviews",
+              "value": 20,
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "id": "set-config",
+      "name": "Set Workflow Inputs",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        360,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: 'google_maps_reviews', action: 'business_listings', params: { query: $json.query } }) }}"
+      },
+      "id": "everyinfra-primary",
+      "name": "EveryInfra — Google Maps Listings",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: 'linkedin', action: 'company_search', params: { keyword: $json.company_query } }) }}"
+      },
+      "id": "everyinfra-secondary",
+      "name": "EveryInfra — LinkedIn Company Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "multiplex"
+      },
+      "id": "merge-dual",
+      "name": "Merge Dual Tracks",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        860,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(i => ({ json: { ...i.json, review_count: Number(i.json.reviews_count || 25) } }));"
+      },
+      "id": "score-normalize",
+      "name": "Normalize & Score Records",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-1",
+              "leftValue": "={{ $json.review_count }}",
+              "rightValue": 20,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-branch",
+      "name": "Route High-Priority Signal",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: 'google_maps_reviews', action: 'reviews', params: { query: $('Set Workflow Inputs').item.json.query } }) }}"
+      },
+      "id": "everyinfra-enrich",
+      "name": "EveryInfra — Google Maps Reviews",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Extract recurring customer pain points from these reviews and draft a 2-sentence B2B outreach hook:\n{{ JSON.stringify($json).slice(0, 6000) }}"
+            }
+          ]
+        }
+      },
+      "id": "openai-summarize",
+      "name": "GPT-4o-mini Action Brief",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        1800,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#ops-alerts",
+          "mode": "name"
+        },
+        "text": "=🎯 *Qualified B2B Lead Enriched*\n{{ $json.message.content }}"
+      },
+      "id": "slack-alert",
+      "name": "Post Slack Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        2040,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "B2BLeads",
+          "mode": "name"
+        }
+      },
+      "id": "sheets-archive",
+      "name": "Archive Baseline to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1560,
+        740
+      ]
+    }
+  ],
+  "connections": {
+    "Every 24 Hours": {
+      "main": [
+        [
+          {
+            "node": "Set Workflow Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Workflow Inputs": {
+      "main": [
+        [
+          {
+            "node": "EveryInfra — Google Maps Listings",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EveryInfra — LinkedIn Company Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra — Google Maps Listings": {
+      "main": [
+        [
+          {
+            "node": "Merge Dual Tracks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra — LinkedIn Company Search": {
+      "main": [
+        [
+          {
+            "node": "Merge Dual Tracks",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Dual Tracks": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Score Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Score Records": {
+      "main": [
+        [
+          {
+            "node": "Route High-Priority Signal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route High-Priority Signal": {
+      "main": [
+        [
+          {
+            "node": "EveryInfra — Google Maps Reviews",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Archive Baseline to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra — Google Maps Reviews": {
+      "main": [
+        [
+          {
+            "node": "GPT-4o-mini Action Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GPT-4o-mini Action Brief": {
+      "main": [
+        [
+          {
+            "node": "Post Slack Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

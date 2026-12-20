@@ -1,0 +1,374 @@
+{
+  "name": "Track brand citations in ChatGPT & Perplexity AI answers with EveryInfra, GPT-4o-mini and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## AI Search Brand Citation & GEO Monitor (EveryInfra)\n\nWatch our quick setup walkthrough:\n@[youtube](k8MffCphXJY)\n\n### What this workflow does\n1. Queries **ChatGPT** (`chatgpt/answer`) and **Perplexity** (`perplexity/answer`) in parallel on your core buying-intent prompts.\n2. Scores whether your brand domain is cited vs competitors.\n3. Multi-branch IF routing:\n   - **Citation gap detected**: Calls EveryInfra Web Search (`POST /api/v1/search`) to inspect top-ranking competitor URLs, generates a GEO content fix brief with GPT-4o-mini, and alerts Slack.\n   - **Cited cleanly**: Logs Share-of-Voice snapshot to Google Sheets.\n\nGet an API key: https://everyinfra.com/en/docs?ref=d1-n8n-geo-b1",
+        "height": 440,
+        "width": 540,
+        "color": 4
+      },
+      "id": "sticky-overview",
+      "name": "Sticky Note — Setup & Pricing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 168
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Every 168 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        140,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f-0",
+              "name": "prompt",
+              "value": "best structured social media data API for AI agents",
+              "type": "string"
+            },
+            {
+              "id": "f-1",
+              "name": "brand_domain",
+              "value": "everyinfra.com",
+              "type": "string"
+            },
+            {
+              "id": "f-2",
+              "name": "gap_flag",
+              "value": 1,
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "id": "set-config",
+      "name": "Set Workflow Inputs",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        360,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: 'chatgpt', action: 'answer', params: { prompt: $json.prompt } }) }}"
+      },
+      "id": "everyinfra-primary",
+      "name": "EveryInfra — ChatGPT Answer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: 'perplexity', action: 'answer', params: { prompt: $json.prompt } }) }}"
+      },
+      "id": "everyinfra-secondary",
+      "name": "EveryInfra — Perplexity Answer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "multiplex"
+      },
+      "id": "merge-dual",
+      "name": "Merge Dual Tracks",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        860,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(i => { const s = JSON.stringify(i.json).toLowerCase(); const brand = ($('Set Workflow Inputs').item.json.brand_domain || '').toLowerCase(); return { json: { ...i.json, citation_missing: s.includes(brand) ? 0 : 1 } }; });"
+      },
+      "id": "score-normalize",
+      "name": "Normalize & Score Records",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-1",
+              "leftValue": "={{ $json.citation_missing }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-branch",
+      "name": "Route High-Priority Signal",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tool: 'web', query: $('Set Workflow Inputs').item.json.prompt, num: 5 }) }}"
+      },
+      "id": "everyinfra-enrich",
+      "name": "EveryInfra — Live Web Search Audit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Our brand was missing from AI citations. Analyze the top cited competitor pages and suggest 3 concrete documentation additions:\n{{ JSON.stringify($json).slice(0, 6000) }}"
+            }
+          ]
+        }
+      },
+      "id": "openai-summarize",
+      "name": "GPT-4o-mini Action Brief",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        1800,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#ops-alerts",
+          "mode": "name"
+        },
+        "text": "=📡 *Weekly AI Citation Gap Alert*\n{{ $json.message.content }}"
+      },
+      "id": "slack-alert",
+      "name": "Post Slack Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        2040,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "AICitations",
+          "mode": "name"
+        }
+      },
+      "id": "sheets-archive",
+      "name": "Archive Baseline to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1560,
+        740
+      ]
+    }
+  ],
+  "connections": {
+    "Every 168 Hours": {
+      "main": [
+        [
+          {
+            "node": "Set Workflow Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Workflow Inputs": {
+      "main": [
+        [
+          {
+            "node": "EveryInfra — ChatGPT Answer",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EveryInfra — Perplexity Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra — ChatGPT Answer": {
+      "main": [
+        [
+          {
+            "node": "Merge Dual Tracks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra — Perplexity Answer": {
+      "main": [
+        [
+          {
+            "node": "Merge Dual Tracks",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Dual Tracks": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Score Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Score Records": {
+      "main": [
+        [
+          {
+            "node": "Route High-Priority Signal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route High-Priority Signal": {
+      "main": [
+        [
+          {
+            "node": "EveryInfra — Live Web Search Audit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Archive Baseline to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra — Live Web Search Audit": {
+      "main": [
+        [
+          {
+            "node": "GPT-4o-mini Action Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GPT-4o-mini Action Brief": {
+      "main": [
+        [
+          {
+            "node": "Post Slack Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

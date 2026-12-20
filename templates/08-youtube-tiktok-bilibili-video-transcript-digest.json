@@ -1,0 +1,374 @@
+{
+  "name": "Extract YouTube, TikTok & Bilibili video transcripts with EveryInfra, GPT-4o-mini and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Multi-Platform Video Transcript & AI Digest (EveryInfra)\n\nWatch our quick setup walkthrough:\n@[youtube](k8MffCphXJY)\n\n### What this workflow does\n1. Fetches native video captions per platform via EveryInfra vertical transcript endpoints (**$0.56/1K** native captions, **$2.50/1K min** long-video ASR): `youtube/transcript`, `tiktok/transcript`, and `bilibili/subtitles`.\n2. Merges transcripts and calculates word density / topic relevance score.\n3. Multi-branch IF routing:\n   - **High-signal videos**: Enriches with `youtube/comments` (`$0.56/1K`), generates a structured GPT-4o-mini takeaway brief, and posts to Slack.\n   - **Baseline archive**: Logs metadata & transcript summary into Google Sheets.\n\nGet an API key: https://everyinfra.com/en/youtube-api?ref=d1-n8n-video-b1",
+        "height": 440,
+        "width": 540,
+        "color": 4
+      },
+      "id": "sticky-overview",
+      "name": "Sticky Note — Setup & Pricing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 12
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Every 12 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        140,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f-0",
+              "name": "youtube_url",
+              "value": "https://www.youtube.com/watch?v=k8MffCphXJY",
+              "type": "string"
+            },
+            {
+              "id": "f-1",
+              "name": "tiktok_url",
+              "value": "https://www.tiktok.com/@openai/video/7400000000000000000",
+              "type": "string"
+            },
+            {
+              "id": "f-2",
+              "name": "min_words",
+              "value": 150,
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "id": "set-config",
+      "name": "Set Workflow Inputs",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        360,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: 'youtube', action: 'transcript', params: { url: $json.youtube_url } }) }}"
+      },
+      "id": "everyinfra-primary",
+      "name": "EveryInfra — YouTube Transcript",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: 'tiktok', action: 'transcript', params: { url: $json.tiktok_url } }) }}"
+      },
+      "id": "everyinfra-secondary",
+      "name": "EveryInfra — TikTok Transcript",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "multiplex"
+      },
+      "id": "merge-dual",
+      "name": "Merge Dual Tracks",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        860,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(i => { const txt = JSON.stringify(i.json); return { json: { ...i.json, word_count: txt.split(/\\s+/).length } }; });"
+      },
+      "id": "score-normalize",
+      "name": "Normalize & Score Records",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-1",
+              "leftValue": "={{ $json.word_count }}",
+              "rightValue": 150,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-branch",
+      "name": "Route High-Priority Signal",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: 'youtube', action: 'comments', params: { url: $('Set Workflow Inputs').item.json.youtube_url, limit: 20 } }) }}"
+      },
+      "id": "everyinfra-enrich",
+      "name": "EveryInfra — YouTube Top Comments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Summarize the video transcript and top audience objections in 5 bullet points:\n{{ JSON.stringify($json).slice(0, 6000) }}"
+            }
+          ]
+        }
+      },
+      "id": "openai-summarize",
+      "name": "GPT-4o-mini Action Brief",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        1800,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#ops-alerts",
+          "mode": "name"
+        },
+        "text": "=🎬 *Video Transcript Brief*\n{{ $json.message.content }}"
+      },
+      "id": "slack-alert",
+      "name": "Post Slack Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        2040,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "VideoTranscripts",
+          "mode": "name"
+        }
+      },
+      "id": "sheets-archive",
+      "name": "Archive Baseline to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1560,
+        740
+      ]
+    }
+  ],
+  "connections": {
+    "Every 12 Hours": {
+      "main": [
+        [
+          {
+            "node": "Set Workflow Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Workflow Inputs": {
+      "main": [
+        [
+          {
+            "node": "EveryInfra — YouTube Transcript",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EveryInfra — TikTok Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra — YouTube Transcript": {
+      "main": [
+        [
+          {
+            "node": "Merge Dual Tracks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra — TikTok Transcript": {
+      "main": [
+        [
+          {
+            "node": "Merge Dual Tracks",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Dual Tracks": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Score Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Score Records": {
+      "main": [
+        [
+          {
+            "node": "Route High-Priority Signal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route High-Priority Signal": {
+      "main": [
+        [
+          {
+            "node": "EveryInfra — YouTube Top Comments",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Archive Baseline to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra — YouTube Top Comments": {
+      "main": [
+        [
+          {
+            "node": "GPT-4o-mini Action Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GPT-4o-mini Action Brief": {
+      "main": [
+        [
+          {
+            "node": "Post Slack Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

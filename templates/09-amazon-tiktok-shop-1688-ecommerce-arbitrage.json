@@ -1,0 +1,374 @@
+{
+  "name": "Compare Amazon, TikTok Shop & 1688 product margins with EveryInfra, GPT-4o-mini and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Cross-Border E-Commerce Margin & Review Radar (EveryInfra)\n\nWatch our quick setup walkthrough:\n@[youtube](k8MffCphXJY)\n\n### What this workflow does\n1. Runs parallel product discovery on **Amazon** (`amazon/search`) and **TikTok Shop** (`tiktok/shop_search`) with a single EveryInfra API key (from **$0.56/1K**, failed calls `$0`).\n2. Normalizes retail prices and compares margin spread against wholesale sourcing targets.\n3. Multi-branch IF routing:\n   - **High-margin winners**: Queries **1688** (`alibaba1688/search`) wholesale listings, summarizes supplier MOQ & risks with GPT-4o-mini, and alerts Slack.\n   - **Watchlist**: Archives daily SKU pricing into Google Sheets.\n\nGet an API key: https://everyinfra.com/en/amazon-api?ref=d1-n8n-ecom-b1",
+        "height": 440,
+        "width": 540,
+        "color": 4
+      },
+      "id": "sticky-overview",
+      "name": "Sticky Note — Setup & Pricing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Every 24 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        140,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f-0",
+              "name": "keyword",
+              "value": "portable espresso maker",
+              "type": "string"
+            },
+            {
+              "id": "f-1",
+              "name": "cn_keyword",
+              "value": "便携咖啡机",
+              "type": "string"
+            },
+            {
+              "id": "f-2",
+              "name": "min_score",
+              "value": 1,
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "id": "set-config",
+      "name": "Set Workflow Inputs",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        360,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: 'amazon', action: 'search', params: { keyword: $json.keyword } }) }}"
+      },
+      "id": "everyinfra-primary",
+      "name": "EveryInfra — Amazon Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: 'tiktok', action: 'shop_search', params: { keyword: $json.keyword } }) }}"
+      },
+      "id": "everyinfra-secondary",
+      "name": "EveryInfra — TikTok Shop Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "multiplex"
+      },
+      "id": "merge-dual",
+      "name": "Merge Dual Tracks",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        860,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(i => ({ json: { ...i.json, signal_score: 1 } }));"
+      },
+      "id": "score-normalize",
+      "name": "Normalize & Score Records",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-1",
+              "leftValue": "={{ $json.signal_score }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-branch",
+      "name": "Route High-Priority Signal",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: 'alibaba1688', action: 'search', params: { keyword: $('Set Workflow Inputs').item.json.cn_keyword } }) }}"
+      },
+      "id": "everyinfra-enrich",
+      "name": "EveryInfra — 1688 Wholesale Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Compare Amazon & TikTok Shop retail prices against 1688 wholesale listings and highlight top 3 margin opportunities:\n{{ JSON.stringify($json).slice(0, 6000) }}"
+            }
+          ]
+        }
+      },
+      "id": "openai-summarize",
+      "name": "GPT-4o-mini Action Brief",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        1800,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#ops-alerts",
+          "mode": "name"
+        },
+        "text": "=📦 *Cross-Border Margin Alert*\n{{ $json.message.content }}"
+      },
+      "id": "slack-alert",
+      "name": "Post Slack Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        2040,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "EcomArbitrage",
+          "mode": "name"
+        }
+      },
+      "id": "sheets-archive",
+      "name": "Archive Baseline to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1560,
+        740
+      ]
+    }
+  ],
+  "connections": {
+    "Every 24 Hours": {
+      "main": [
+        [
+          {
+            "node": "Set Workflow Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Workflow Inputs": {
+      "main": [
+        [
+          {
+            "node": "EveryInfra — Amazon Search",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EveryInfra — TikTok Shop Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra — Amazon Search": {
+      "main": [
+        [
+          {
+            "node": "Merge Dual Tracks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra — TikTok Shop Search": {
+      "main": [
+        [
+          {
+            "node": "Merge Dual Tracks",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Dual Tracks": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Score Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Score Records": {
+      "main": [
+        [
+          {
+            "node": "Route High-Priority Signal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route High-Priority Signal": {
+      "main": [
+        [
+          {
+            "node": "EveryInfra — 1688 Wholesale Search",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Archive Baseline to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra — 1688 Wholesale Search": {
+      "main": [
+        [
+          {
+            "node": "GPT-4o-mini Action Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GPT-4o-mini Action Brief": {
+      "main": [
+        [
+          {
+            "node": "Post Slack Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

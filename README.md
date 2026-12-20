@@ -52,6 +52,17 @@ Import directly in n8n via **Workflow -> Import from File**:
 4. [`04-google-maps-leads-chatgpt-citations.json`](./templates/04-google-maps-leads-chatgpt-citations.json) — Google Maps B2B business leads + ChatGPT brand citation tracker (`?ref=d1-n8n-lead-b1`)
 5. [`05-xiaohongshu-comments-batch-sentiment.json`](./templates/05-xiaohongshu-comments-batch-sentiment.json) — Xiaohongshu note search + `comments_batch` brand sentiment export ([Xiaohongshu API](https://everyinfra.com/en/xiaohongshu-api?ref=d1-xhs-wf-b1))
 6. [`06-xiaohongshu-pgy-creators-product-radar.json`](./templates/06-xiaohongshu-pgy-creators-product-radar.json) — Xiaohongshu Pugongying (`pgy_content_square`) creator screening + `product_search` selection radar ([Xiaohongshu API](https://everyinfra.com/en/xiaohongshu-api?ref=d1-xhs-wf-b1))
+7. [`07-pinduoduo-price-subsidy-monitor.json`](./templates/07-pinduoduo-price-subsidy-monitor.json) — Pinduoduo 10B Subsidy (`subsidy_check`) + competitor reviews alert ([Pinduoduo API](https://everyinfra.com/en/pinduoduo-api?ref=d1-pdd-wf-b1))
+
+### Multi-Branch n8n Cloud-Ready HTTP Templates (Works on n8n Cloud & Self-Hosted)
+
+8. [`08-youtube-tiktok-bilibili-video-transcript-digest.json`](./templates/08-youtube-tiktok-bilibili-video-transcript-digest.json) — Multi-platform vertical video transcripts (`youtube/transcript` + `tiktok/transcript` + `youtube/comments` -> GPT-4o-mini + Slack) ([YouTube API](https://everyinfra.com/en/youtube-api?ref=d1-n8n-video-b1))
+9. [`09-amazon-tiktok-shop-1688-ecommerce-arbitrage.json`](./templates/09-amazon-tiktok-shop-1688-ecommerce-arbitrage.json) — Amazon + TikTok Shop vs 1688 wholesale margin arbitrage radar ([Amazon API](https://everyinfra.com/en/amazon-api?ref=d1-n8n-ecom-b1))
+10. [`10-google-maps-linkedin-b2b-lead-enrichment.json`](./templates/10-google-maps-linkedin-b2b-lead-enrichment.json) — Google Maps local business listings + LinkedIn company enrichment + review pain-point brief ([LinkedIn API](https://everyinfra.com/en/linkedin-api?ref=d1-n8n-lead-b1))
+11. [`11-ai-brand-citation-share-of-voice-monitor.json`](./templates/11-ai-brand-citation-share-of-voice-monitor.json) — Weekly ChatGPT & Perplexity AI brand citation gap monitor + live web search audit ([Docs](https://everyinfra.com/en/docs?ref=d1-n8n-geo-b1))
+12. [`12-instagram-tiktok-viral-reels-competitor-tracker.json`](./templates/12-instagram-tiktok-viral-reels-competitor-tracker.json) — Instagram Reels + TikTok competitor viral outlier tracker & comment breakdown ([Instagram API](https://everyinfra.com/en/instagram-api?ref=d1-n8n-soc-b1))
+13. [`13-douyin-weibo-china-trend-radar-digest.json`](./templates/13-douyin-weibo-china-trend-radar-digest.json) — Douyin + Weibo China real-time trend radar -> English commercial Slack digest ([Douyin API](https://everyinfra.com/en/douyin-api?ref=d1-n8n-cn-b1))
+14. [`14-reddit-x-buyer-intent-signal-crm.json`](./templates/14-reddit-x-buyer-intent-signal-crm.json) — Reddit buyer pain points (`reddit/painpoint`) + X live discussions -> technical reply brief ([Reddit API](https://everyinfra.com/en/reddit-api?ref=d1-n8n-intent-b1))
 
 ## Links
 
