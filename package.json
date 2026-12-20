@@ -1,7 +1,7 @@
 {
   "name": "n8n-nodes-everyinfra",
-  "version": "0.2.1",
-  "description": "Official n8n node & AI Agent tool for EveryInfra: structured public data from 121 platforms (873 APIs), platform-native video transcripts, and 17 web search tools behind one API key.",
+  "version": "0.2.2",
+  "description": "Official n8n node & AI Agent tool for EveryInfra: structured public data from 126 platforms (944 APIs incl. Xiaohongshu & Pinduoduo sync suites), platform-native video transcripts, and 17 web search tools behind one API key.",
   "license": "MIT",
   "homepage": "https://everyinfra.com/en/docs?ref=d1-n8n-pkg-b1",
   "keywords": [
@@ -16,6 +16,7 @@
     "tiktok",
     "youtube",
     "xiaohongshu",
+    "pinduoduo",
     "douyin",
     "amazon",
     "ai-agent"

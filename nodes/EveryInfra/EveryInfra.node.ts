@@ -30,7 +30,7 @@ interface PresetSpec {
 	description: string;
 	platform: string;
 	action: string;
-	inputKind: 'keyword' | 'url' | 'urls' | 'username' | 'category' | 'prompts';
+	inputKind: 'keyword' | 'url' | 'urls' | 'product_id' | 'product_ids' | 'username' | 'category' | 'prompts';
 	defaultAsync?: boolean;
 }
 
@@ -108,6 +108,38 @@ const QUICK_PRESETS: PresetSpec[] = [
 		action: 'answer',
 		inputKind: 'prompts',
 		defaultAsync: true,
+	},
+	{
+		id: 'pinduoduo_product_detail',
+		name: 'Pinduoduo — Get Product Detail',
+		description: 'Fetch Pinduoduo (拼多多) SKU specs, group-buy price and sales volume ($5.56/1K sync)',
+		platform: 'pinduoduo',
+		action: 'product_detail',
+		inputKind: 'product_id',
+	},
+	{
+		id: 'pinduoduo_reviews',
+		name: 'Pinduoduo — Get Product Reviews',
+		description: 'Fetch Pinduoduo (拼多多) buyer reviews by product_id ($16.67/1K sync)',
+		platform: 'pinduoduo',
+		action: 'reviews',
+		inputKind: 'product_id',
+	},
+	{
+		id: 'pinduoduo_search',
+		name: 'Pinduoduo — Search Products',
+		description: 'Search Pinduoduo (拼多多) products by keyword without cookies ($5.56/1K sync)',
+		platform: 'pinduoduo',
+		action: 'search',
+		inputKind: 'keyword',
+	},
+	{
+		id: 'pinduoduo_subsidy_check',
+		name: 'Pinduoduo — Check 10B Subsidy Eligibility',
+		description: 'Check Pinduoduo 百亿补贴 (subsidy_check) status for product IDs ($6.00/1K sync)',
+		platform: 'pinduoduo',
+		action: 'subsidy_check',
+		inputKind: 'product_ids',
 	},
 	{
 		id: 'reddit_search',
@@ -497,6 +529,14 @@ function buildRequest(
 				.split('\n')
 				.map((line) => line.trim())
 				.filter(Boolean);
+		} else if (preset.inputKind === 'product_id') {
+			params.product_id = context.getNodeParameter('presetProductId', itemIndex) as string;
+		} else if (preset.inputKind === 'product_ids') {
+			const idsText = context.getNodeParameter('presetProductIds', itemIndex) as string;
+			params.product_ids = idsText
+				.split(/[\n,]+/)
+				.map((line) => line.trim())
+				.filter(Boolean);
 		} else if (preset.inputKind === 'username') {
 			params.username = context.getNodeParameter('presetUsername', itemIndex) as string;
 		} else if (preset.inputKind === 'category') {
@@ -610,6 +650,8 @@ function buildRequest(
 const KEYWORD_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'keyword').map((p) => p.id);
 const URL_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'url').map((p) => p.id);
 const URLS_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'urls').map((p) => p.id);
+const PRODUCT_ID_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'product_id').map((p) => p.id);
+const PRODUCT_IDS_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'product_ids').map((p) => p.id);
 const USERNAME_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'username').map((p) => p.id);
 const CATEGORY_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'category').map((p) => p.id);
 const PROMPT_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'prompts').map((p) => p.id);
@@ -710,7 +752,7 @@ export class EveryInfra implements INodeType {
 					{
 						name: 'Call Capability',
 						value: 'call',
-						description: 'Call any of 873 platform capabilities across 121 platforms',
+						description: 'Call any of 944 platform capabilities across 126 platforms',
 						action: 'Call a data capability',
 					},
 					{
@@ -774,6 +816,27 @@ export class EveryInfra implements INodeType {
 				placeholder: 'https://www.amazon.com/dp/B09XS7JWHH',
 				description: 'Full product or post URL for the selected platform preset',
 				displayOptions: { show: { resource: ['preset'], operation: URL_PRESETS } },
+			},
+			{
+				displayName: 'Product ID',
+				name: 'presetProductId',
+				type: 'string',
+				required: true,
+				default: '',
+				placeholder: '684521903412',
+				description: 'Platform product ID for product detail or review lookup',
+				displayOptions: { show: { resource: ['preset'], operation: PRODUCT_ID_PRESETS } },
+			},
+			{
+				displayName: 'Product IDs (One Per Line or Comma-Separated)',
+				name: 'presetProductIds',
+				type: 'string',
+				typeOptions: { rows: 4 },
+				required: true,
+				default: '',
+				placeholder: '684521903412\n684521903413',
+				description: 'One or more product IDs for batch subsidy check',
+				displayOptions: { show: { resource: ['preset'], operation: PRODUCT_IDS_PRESETS } },
 			},
 			{
 				displayName: 'Note URLs (One Per Line)',
