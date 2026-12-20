@@ -2,14 +2,14 @@
 
 Official [EveryInfra](https://everyinfra.com/en/docs?ref=d1-n8n-readme-b1) community node & **AI Agent Tool** for [n8n](https://n8n.io).
 
-Collect structured public data from **126 platforms (944 APIs)**, extract **platform-native video transcripts**, and run **17 web search tools** behind one API key — starting at **$0.56 per 1,000 requests** (failed requests cost `$0`, prepaid USD balance never expires).
+Collect structured public data from **127 platforms (1,080 APIs)**, extract **platform-native video transcripts**, and run **17 web search tools** behind one API key — pay-as-you-go USD starting at **$0.56 per 1,000 requests** with per-key USD spend caps and RPM limits.
 
 ## Why EveryInfra in n8n
 
-- **Zero-JSON Quick Platform Presets (Top 16 Platforms incl. Xiaohongshu & Pinduoduo)**: Built-in form inputs for Xiaohongshu (RedNote), **Pinduoduo (拼多多 — 15 sync APIs: search, product_detail, reviews, 10B subsidy_check, shop_info, trending; see [Pinduoduo API](https://everyinfra.com/en/pinduoduo-api?ref=d1-pdd-wf-b1))**, Douyin, TikTok, TikTok Shop, YouTube, Instagram, Amazon, Shopee, Alibaba 1688, Taobao, X (Twitter), Reddit, LinkedIn Jobs, Google Maps business listings, ChatGPT & Perplexity citations.
+- **Zero-JSON Quick Platform Presets (Top 16 Platforms incl. Xiaohongshu & Pinduoduo)**: Built-in form inputs for Xiaohongshu (RedNote), **Pinduoduo (拼多多 — search, reviews, 10B subsidy_check, shop_info, trending; see [Pinduoduo API](https://everyinfra.com/en/pinduoduo-api?ref=d1-pdd-wf-b1))**, Douyin, TikTok, TikTok Shop, YouTube, Instagram, Amazon, Shopee, Alibaba 1688, Taobao, X (Twitter), Reddit, LinkedIn Jobs, Google Maps business listings, ChatGPT & Perplexity citations.
 - **Platform-Native Video Transcripts (9 Platforms)**: Dedicated per-platform endpoints for `youtube/transcript`, `tiktok/transcript`, `douyin/transcript`, `bilibili/subtitles`, `twitter/video_transcript`, `reddit/post_transcript`, `facebook/post_transcript`, `linkedin/transcript`, and `youku/transcript` — from **$0.56/1K** native captions and **$2.50/1K min** long-video ASR.
 - **AI Agent Tool Ready (`usableAsTool: true`)**: Plug directly into n8n's AI Agent node (n8n `1.79.0+` with `N8N_COMMUNITY_PACKAGES_ALLOW_TOOL_USAGE=true`).
-- **Live 126-Platform Catalog Dropdown**: Dynamically fetches all 126 platforms via `GET /api/v1/social/catalog` inside n8n.
+- **Live 127-Platform Catalog Dropdown**: Dynamically fetches all 127 platforms via `GET /api/v1/social/catalog` inside n8n.
 - **Built-In Async Polling & Overnight Backoff**: Automatically polls `GET /api/v1/jobs/{job_id}` for long-running AI search / deep scraping jobs, retries transient `429/502/503/504` errors with exponential backoff (`2s -> 5s -> 12s`), and sends an `Idempotency-Key` header to prevent duplicate charges.
 
 ## Installation
@@ -27,7 +27,7 @@ Collect structured public data from **126 platforms (944 APIs)**, extract **plat
 |---|---|---|
 | **Quick Platform Preset** | Zero-JSON forms for 17 high-demand actions across Top 15 platforms | From `$0.56 / 1K` calls |
 | **Video Transcript (By Platform)** | Per-platform transcript/subtitle extraction across 9 video platforms | `$0.56 / 1K` native captions; `$2.50 / 1K min` long-video ASR |
-| **Data (All 126 Platforms)** | Live platform dropdown + call any of 944 structured APIs or inspect catalog | Transparent per-capability USD pricing ([Pricing](https://everyinfra.com/en/pricing?ref=d1-n8n-price-b1)) |
+| **Data (All 127 Platforms)** | Live platform dropdown + call any of 1,080 structured APIs or inspect catalog | Transparent per-capability USD pricing ([Pricing](https://everyinfra.com/en/pricing?ref=d1-n8n-price-b1)) |
 | **Web Search (17 Tools)** | `web`, `deep`, `news`, `forum`, `scholar`, `shopping`, `places`, `semantic`, `crosscheck`, `read`, `map`, `crawl`, and more | Pay-as-you-go USD |
 | **Account** | Check current USD balance, rate limit, and 24-hour usage | Free (`$0`) |
 
@@ -62,7 +62,8 @@ Import directly in n8n via **Workflow -> Import from File**:
 11. [`11-ai-brand-citation-share-of-voice-monitor.json`](./templates/11-ai-brand-citation-share-of-voice-monitor.json) — Weekly ChatGPT & Perplexity AI brand citation gap monitor + live web search audit ([Docs](https://everyinfra.com/en/docs?ref=d1-n8n-geo-b1))
 12. [`12-instagram-tiktok-viral-reels-competitor-tracker.json`](./templates/12-instagram-tiktok-viral-reels-competitor-tracker.json) — Instagram Reels + TikTok competitor viral outlier tracker & comment breakdown ([Instagram API](https://everyinfra.com/en/instagram-api?ref=d1-n8n-soc-b1))
 13. [`13-douyin-weibo-china-trend-radar-digest.json`](./templates/13-douyin-weibo-china-trend-radar-digest.json) — Douyin + Weibo China real-time trend radar -> English commercial Slack digest ([Douyin API](https://everyinfra.com/en/douyin-api?ref=d1-n8n-cn-b1))
-14. [`14-reddit-x-buyer-intent-signal-crm.json`](./templates/14-reddit-x-buyer-intent-signal-crm.json) — Reddit buyer pain points (`reddit/painpoint`) + X live discussions -> technical reply brief ([Reddit API](https://everyinfra.com/en/reddit-api?ref=d1-n8n-intent-b1))
+14. [`14-reddit-x-buyer-intent-signal-crm.json`](./templates/14-reddit-x-buyer-intent-signal-crm.json) — Reddit live discussions (`reddit/search`) + X live discussions -> technical reply brief ([Reddit API](https://everyinfra.com/en/reddit-api?ref=d1-n8n-intent-b1))
+15. [`15-xiaohongshu-competitor-voc-ai-agent.json`](./templates/15-xiaohongshu-competitor-voc-ai-agent.json) — **33-Node Multi-Tool Brand VoC AI Agent** (`@n8n/n8n-nodes-langchain.agent` + OpenAI + Memory + Structured Output Parser + 3 live HTTP tools `xiaohongshu/comments`, `xiaohongshu/profile`, `reddit/search` + Slack/Email/Sheets routing) ([Xiaohongshu API](https://everyinfra.com/en/xiaohongshu-api?ref=d1-xhs-wf-b1))
 
 ## Links
 

@@ -1,0 +1,1086 @@
+{
+  "name": "Cross-Platform Xiaohongshu & Social Brand Intelligence AI Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Xiaohongshu & Cross-Platform Brand VoC AI Agent\n\n### Who is this for?\nBrand teams, cross-border e-commerce operators, and market researchers who need automated daily monitoring of Xiaohongshu (RedNote) brand notes, Pugongying (PGY) creator campaigns, and cross-platform Reddit buyer discussions — without fragile browser scraping.\n\n### How it works\n1. **Dual Trigger & Normalization**: Runs on a daily schedule or on-demand via an interactive n8n Form. Generates a deterministic `run_id` and `Idempotency-Key`.\n2. **Parallel Signal Collection**: Concurrently fetches Xiaohongshu brand search notes and Pugongying creator square campaigns, merges both streams, deduplicates by note ID, and ranks engagement velocity.\n3. **Autonomous Multi-Tool AI Agent**: Inspects the ranked digest and autonomously calls 3 live HTTP tools (`xiaohongshu/comments`, `xiaohongshu/profile`, and `reddit/search`) to verify whether viral posts are organic buyers or paid KOLs, drill into top comment complaints, and cross-check English Reddit chatter.\n4. **Structured Output Enforcement**: Outputs a strict JSON schema (`risk_level`, `sentiment_score`, `top_pain_points`, `competitor_gaps`, `recommended_actions`).\n5. **Severity Routing + Audit Trail**: Routes `critical` / `high` PR risk to Slack, sends `normal` daily briefings by email, and appends every run to Google Sheets for historical tracking.\n\n### Setup (3 minutes)\n1. **EveryInfra API Key**: Create an HTTP Header Auth credential (`Name`: `Authorization`, `Value`: `Bearer <YOUR_EVERYINFRA_API_KEY>`). Get your key at [EveryInfra Xiaohongshu API](https://everyinfra.com/en/xiaohongshu-api?ref=d1-xhs-wf-b1) — pay-as-you-go USD (`$5.56/1K` Xiaohongshu sync, `$16.00/1K` PGY) with per-key USD spend caps and RPM limits.\n2. **OpenAI / Slack / Email / Google Sheets**: Connect your credentials in the corresponding nodes.\n3. **Configure Defaults**: Edit the **Workflow Configuration** node with your `brand_keyword`, `competitor_keyword`, `slack_channel`, `report_email`, and Google Sheet ID.\n4. **Test**: Submit the **On-Demand Research Form** or click **Execute Workflow**. Full API reference: [EveryInfra Docs](https://everyinfra.com/en/docs?ref=d1-xhs-wf-b1).\n",
+        "height": 672,
+        "width": 528,
+        "color": 5
+      },
+      "id": "sticky-overview",
+      "name": "Sticky Note — Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Video Walkthrough\n\n@[youtube](k8MffCphXJY)\n\nWatch this short walkthrough to see how EveryInfra unified social data endpoints connect to n8n workflows and AI Agents with zero proxy or cookie setup.\n",
+        "height": 368,
+        "width": 528,
+        "color": 4
+      },
+      "id": "sticky-video",
+      "name": "Sticky Note — Video Walkthrough",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Dual Triggers & Brief Normalization\n\nStarts automatically on a daily schedule or on-demand via Form, merges defaults, and mints an `Idempotency-Key`.",
+        "height": 672,
+        "width": 608,
+        "color": 7
+      },
+      "id": "sticky-zone1",
+      "name": "Sticky Note — Zone 1 Triggers",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        576,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Parallel Signal Collection & Ranking\n\nFetches Xiaohongshu brand search notes and Pugongying creator campaigns in parallel, then deduplicates and ranks velocity.",
+        "height": 672,
+        "width": 736,
+        "color": 6
+      },
+      "id": "sticky-zone2",
+      "name": "Sticky Note — Zone 2 Collection",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1232,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Autonomous Multi-Tool Brand Intelligence AI Agent\n\nUses OpenAI + session memory + 3 live HTTP tools (`xiaohongshu/comments`, `xiaohongshu/profile`, `reddit/search`) and enforces a strict JSON report schema.",
+        "height": 1072,
+        "width": 976,
+        "color": 3
+      },
+      "id": "sticky-zone3",
+      "name": "Sticky Note — Zone 3 AI Agent",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2016,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4A. Severity Routing & Critical Slack Escalation\n\nRoutes `critical` and `high` risk runs directly into Slack with verified comment quotes and 24h action items.",
+        "height": 448,
+        "width": 928,
+        "color": 2
+      },
+      "id": "sticky-zone4a",
+      "name": "Sticky Note — Zone 4A Escalation",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3040,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4B. Daily Executive Email Digest\n\nSends structured daily summaries for `normal` risk monitoring runs.",
+        "height": 272,
+        "width": 928,
+        "color": 4
+      },
+      "id": "sticky-zone4b",
+      "name": "Sticky Note — Zone 4B Email Digest",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3040,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4C. Permanent Audit Ledger (Google Sheets)\n\nLogs every completed run (escalated or normal) into a structured KPI sheet for trend tracking.",
+        "height": 288,
+        "width": 928,
+        "color": 7
+      },
+      "id": "sticky-zone4c",
+      "name": "Sticky Note — Zone 4C Audit Ledger",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3040,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "node-schedule-trigger",
+      "name": "Daily Monitor Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        624,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Xiaohongshu & Social VoC Research Brief",
+        "formDescription": "Run an on-demand multi-tool AI brand intelligence investigation across Xiaohongshu notes, Pugongying creator campaigns, and Reddit.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Brand Keyword",
+              "placeholder": "e.g. Aesop serum or 珀莱雅",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Competitor Keyword",
+              "placeholder": "e.g. La Mer or 雅诗兰黛",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Escalation Threshold",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "high"
+                  },
+                  {
+                    "option": "critical"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Slack Channel",
+              "placeholder": "#brand-alerts",
+              "requiredField": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-form-trigger",
+      "name": "On-Demand Research Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        624,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-brand",
+              "name": "brand_keyword",
+              "value": "skincare serum",
+              "type": "string"
+            },
+            {
+              "id": "cfg-comp",
+              "name": "competitor_keyword",
+              "value": "retinol cream",
+              "type": "string"
+            },
+            {
+              "id": "cfg-sev",
+              "name": "severity_threshold",
+              "value": "high",
+              "type": "string"
+            },
+            {
+              "id": "cfg-slack",
+              "name": "slack_channel",
+              "value": "#brand-alerts",
+              "type": "string"
+            },
+            {
+              "id": "cfg-email",
+              "name": "report_email",
+              "value": "brand-team@example.com",
+              "type": "string"
+            },
+            {
+              "id": "cfg-sheet",
+              "name": "sheet_id",
+              "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "node-config",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        832,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Workflow Configuration').first().json;\nconst incoming = $input.first().json || {};\n\nconst brandKeyword = (incoming.brand_keyword || incoming['Brand Keyword'] || cfg.brand_keyword || 'skincare serum').toString().trim();\nconst competitorKeyword = (incoming.competitor_keyword || incoming['Competitor Keyword'] || cfg.competitor_keyword || '').toString().trim();\nconst severityThreshold = (incoming.severity_threshold || incoming['Escalation Threshold'] || cfg.severity_threshold || 'high').toString().toLowerCase();\nconst slackChannel = (incoming.slack_channel || incoming['Slack Channel'] || cfg.slack_channel || '#brand-alerts').toString().trim();\nconst reportEmail = (incoming.report_email || incoming['Report Email'] || cfg.report_email || 'team@example.com').toString().trim();\nconst sheetId = (cfg.sheet_id || 'REPLACE_WITH_GOOGLE_SHEET_ID').toString().trim();\n\nconst now = new Date();\nconst dateKey = now.toISOString().slice(0, 10);\nconst slug = brandKeyword.toLowerCase().replace(/[^a-z0-9\\u4e00-\\u9fff]+/g, '-').slice(0, 24) || 'brand';\nconst runId = `voc-${slug}-${dateKey}-${now.getUTCHours()}`;\n\nreturn [{\n  json: {\n    run_id: runId,\n    idempotency_key: `${runId}-v1`,\n    started_at: now.toISOString(),\n    trigger_source: incoming['Brand Keyword'] || incoming.brand_keyword ? 'form' : 'schedule',\n    brand_keyword: brandKeyword,\n    competitor_keyword: competitorKeyword,\n    severity_threshold: severityThreshold,\n    slack_channel: slackChannel,\n    report_email: reportEmail,\n    sheet_id: sheetId\n  }\n}];"
+      },
+      "id": "node-normalize",
+      "name": "Normalize Brief & Idempotency Key",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.idempotency_key }}-xhs-search"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: 'xiaohongshu', action: 'search', params: { keyword: $json.brand_keyword, sort: 'popularity_descending' } }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "node-fetch-xhs",
+      "name": "Fetch Xiaohongshu Brand Notes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1296,
+        208
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "everyinfra-header-auth",
+          "name": "EveryInfra API Key (Bearer)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.idempotency_key }}-xhs-pgy"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: 'xiaohongshu', action: 'pgy_content_square', params: { keyword: $json.competitor_keyword || $json.brand_keyword } }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "node-fetch-pgy",
+      "name": "Fetch PGY Creator Campaigns",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1296,
+        432
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "everyinfra-header-auth",
+          "name": "EveryInfra API Key (Bearer)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "append"
+      },
+      "id": "node-merge-feeds",
+      "name": "Merge Parallel Feeds",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1536,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const brief = $('Normalize Brief & Idempotency Key').first().json;\nconst rawItems = $input.all();\n\nconst RISK_REGEX = /(避雷|踩雷|差评|过敏|烂脸|假货|退款|维权|翻车|scam|fake|broken|refund|recall|allergy|defect)/i;\n\nfunction extractList(payload) {\n  if (!payload || typeof payload !== 'object') return [];\n  const data = payload.data || payload.result || payload;\n  if (Array.isArray(data)) return data;\n  for (const k of ['items', 'notes', 'list', 'results', 'records', 'campaigns']) {\n    if (Array.isArray(data?.[k])) return data[k];\n  }\n  return [];\n}\n\nconst seen = new Map();\nfor (const item of rawItems) {\n  const j = item.json || {};\n  if (j.error) continue;\n  const rows = extractList(j);\n  for (const r of rows) {\n    const id = String(r.note_id || r.id || r.url || r.title || Math.random());\n    if (seen.has(id)) continue;\n    const title = String(r.title || r.desc || r.note_title || r.name || '').trim();\n    const desc = String(r.desc || r.content || r.summary || '').trim();\n    const url = String(r.url || r.note_url || (r.note_id ? `https://www.xiaohongshu.com/explore/${r.note_id}` : '')).trim();\n    const userId = String(r.user_id || r.author_id || r.user?.user_id || '').trim();\n    const author = String(r.author || r.nickname || r.user?.nickname || 'unknown').trim();\n    const likes = Number(r.likes || r.liked_count || r.interact_info?.liked_count || 0) || 0;\n    const comments = Number(r.comments || r.comment_count || r.interact_info?.comment_count || 0) || 0;\n    const collects = Number(r.collects || r.collected_count || r.interact_info?.collected_count || 0) || 0;\n    const riskHit = RISK_REGEX.test(`${title} ${desc}`);\n    const engagementScore = likes + comments * 4 + collects * 2 + (riskHit ? 250 : 0);\n    seen.set(id, {\n      id,\n      title: title.slice(0, 140),\n      snippet: desc.slice(0, 260),\n      url,\n      user_id: userId,\n      author,\n      likes,\n      comments,\n      collects,\n      risk_flag: riskHit,\n      engagement_score: engagementScore\n    });\n  }\n}\n\nconst ranked = Array.from(seen.values())\n  .sort((a, b) => b.engagement_score - a.engagement_score)\n  .slice(0, 15);\n\nconst riskCount = ranked.filter(x => x.risk_flag).length;\n\nreturn [{\n  json: {\n    ...brief,\n    signal_count: ranked.length,\n    risk_flag_count: riskCount,\n    top_signals: ranked\n  }\n}];"
+      },
+      "id": "node-rank-dedup",
+      "name": "Deduplicate & Rank Signals",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-has-signals",
+              "leftValue": "={{ $json.signal_count }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-if-signals",
+      "name": "Has New Signals?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2080,
+        320
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "node-noop-empty",
+      "name": "Log Empty Run",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2080,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze the following brand monitoring run.\n\n- Run ID: {{ $json.run_id }}\n- Primary Brand Keyword: {{ $json.brand_keyword }}\n- Competitor Keyword: {{ $json.competitor_keyword }}\n- Escalation Threshold: {{ $json.severity_threshold }}\n- Total Deduplicated Signals: {{ $json.signal_count }}\n- Risk-Flagged Signals: {{ $json.risk_flag_count }}\n\nTop Ranked Signals (JSON):\n{{ JSON.stringify($json.top_signals, null, 2) }}\n\nUse your tools to inspect key comments, verify key creator profiles, and cross-check Reddit discussions before returning the structured JSON assessment.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a senior Voice-of-Customer (VoC) and Brand Risk Intelligence Analyst monitoring Xiaohongshu (RedNote) and global social discussions.\n\nYou will receive a ranked JSON digest of recent Xiaohongshu brand notes and Pugongying (PGY) creator campaigns.\n\nYour investigation protocol:\n1. Review the top ranked notes and any items flagged with risk keywords (refunds, defects, allergens, counterfeit, customer support complaints, or sudden negative comment spikes).\n2. For the top 1 to 3 most important or suspicious notes that include a valid URL, call `Tool: Drill Into Note Comments` to inspect real reader replies rather than relying only on post titles.\n3. When a note has unusually high engagement or suspected sponsored/astroturfing activity and includes a `user_id`, call `Tool: Verify Creator Profile` to check follower count and creator authority.\n4. Call `Tool: Cross-Check Reddit & Web` once with the English/global brand or competitor keyword to determine whether the same praise or issue is also appearing outside Xiaohongshu.\n5. Synthesize all verified observations into the required structured JSON report.\n\nScoring guidelines:\n- `critical`: Verified product safety, viral boycott, or high-reach creator backlash confirmed in comments.\n- `high`: Recurring product defect, delivery complaint, or strong competitor campaign taking share of voice.\n- `normal`: Routine product reviews, mixed feedback, or positive organic mentions.\n- Only include URLs actually present in the input digest or returned by your tool calls. Never fabricate quotes or URLs.",
+          "maxIterations": 8
+        }
+      },
+      "id": "node-ai-agent",
+      "name": "Brand Intelligence AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        2416,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "node-openai-chat",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2080,
+        720
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-api-account",
+          "name": "OpenAI API account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Normalize Brief & Idempotency Key').first().json.run_id }}",
+        "contextWindowLength": 8
+      },
+      "id": "node-memory",
+      "name": "Research Session Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.2,
+      "position": [
+        2256,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"required\": [\n    \"brand\",\n    \"risk_level\",\n    \"sentiment_score\",\n    \"executive_summary\",\n    \"top_pain_points\",\n    \"competitor_gaps\",\n    \"recommended_actions\",\n    \"evidence_urls\"\n  ],\n  \"properties\": {\n    \"brand\": {\n      \"type\": \"string\",\n      \"description\": \"Primary brand or keyword analyzed\"\n    },\n    \"risk_level\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"critical\",\n        \"high\",\n        \"normal\"\n      ],\n      \"description\": \"Escalation tier based on complaint velocity, creator reach, and cross-platform spread\"\n    },\n    \"sentiment_score\": {\n      \"type\": \"number\",\n      \"minimum\": 0,\n      \"maximum\": 100,\n      \"description\": \"0 (severe backlash) to 100 (strong positive advocacy)\"\n    },\n    \"executive_summary\": {\n      \"type\": \"string\",\n      \"description\": \"3-4 sentence synthesis backed by live note and comment evidence\"\n    },\n    \"top_pain_points\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"theme\": {\n            \"type\": \"string\"\n          },\n          \"severity\": {\n            \"type\": \"string\",\n            \"enum\": [\n              \"critical\",\n              \"high\",\n              \"medium\",\n              \"low\"\n            ]\n          },\n          \"sample_quote\": {\n            \"type\": \"string\"\n          },\n          \"source_url\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"theme\",\n          \"severity\",\n          \"sample_quote\"\n        ]\n      }\n    },\n    \"competitor_gaps\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Concrete positioning or product opportunities compared to competitor mentions\"\n    },\n    \"recommended_actions\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Prioritized 24-hour actions for PR, product, or growth teams\"\n    },\n    \"evidence_urls\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Verified Xiaohongshu or Reddit URLs inspected by the agent\"\n    }\n  }\n}"
+      },
+      "id": "node-output-parser",
+      "name": "Structured Report Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2432,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Fetch real user comments for a specific Xiaohongshu note URL to inspect product complaints, sentiment, and buying questions.",
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: 'xiaohongshu', action: 'comments', params: { url: $fromAI('note_url', 'Full Xiaohongshu note URL to fetch comments from', 'string'), sort: 'hot' } }) }}",
+        "options": {
+          "timeout": 25000
+        }
+      },
+      "id": "node-tool-comments",
+      "name": "Tool: Drill Into Note Comments",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        2608,
+        720
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "everyinfra-header-auth",
+          "name": "EveryInfra API Key (Bearer)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Inspect a Xiaohongshu creator profile by user_id to verify follower count, account authority, and whether the author is an organic buyer or KOL.",
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: 'xiaohongshu', action: 'profile', params: { user_id: $fromAI('user_id', 'Xiaohongshu author user_id to inspect', 'string') } }) }}",
+        "options": {
+          "timeout": 25000
+        }
+      },
+      "id": "node-tool-profile",
+      "name": "Tool: Verify Creator Profile",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        2784,
+        720
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "everyinfra-header-auth",
+          "name": "EveryInfra API Key (Bearer)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Search global Reddit posts by keyword to cross-check whether a brand trend, defect, or competitor discussion on Xiaohongshu is also spreading internationally.",
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: 'reddit', action: 'search', params: { keyword: $fromAI('keyword', 'Brand or product search keyword for Reddit cross-check', 'string'), sort: 'relevance' } }) }}",
+        "options": {
+          "timeout": 25000
+        }
+      },
+      "id": "node-tool-reddit",
+      "name": "Tool: Cross-Check Reddit & Web",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        2688,
+        912
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "everyinfra-header-auth",
+          "name": "EveryInfra API Key (Bearer)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const brief = $('Deduplicate & Rank Signals').first().json;\nconst raw = $input.first().json || {};\nlet report = raw.output || raw;\nif (typeof report === 'string') {\n  try {\n    report = JSON.parse(report);\n  } catch {\n    report = {\n      brand: brief.brand_keyword,\n      risk_level: brief.risk_flag_count > 0 ? 'high' : 'normal',\n      sentiment_score: 50,\n      executive_summary: report.slice(0, 800),\n      top_pain_points: [],\n      competitor_gaps: [],\n      recommended_actions: ['Review raw AI summary manually'],\n      evidence_urls: brief.top_signals.slice(0, 3).map(s => s.url).filter(Boolean)\n    };\n  }\n}\n\nconst allowedLevels = ['critical', 'high', 'normal'];\nconst riskLevel = allowedLevels.includes(String(report.risk_level || '').toLowerCase())\n  ? String(report.risk_level).toLowerCase()\n  : 'normal';\n\nconst sentiment = Math.max(0, Math.min(100, Number(report.sentiment_score ?? 50)));\nconst isEscalation = riskLevel === 'critical' || (riskLevel === 'high' && brief.severity_threshold !== 'critical');\n\nreturn [{\n  json: {\n    run_id: brief.run_id,\n    started_at: brief.started_at,\n    completed_at: new Date().toISOString(),\n    trigger_source: brief.trigger_source,\n    brand_keyword: brief.brand_keyword,\n    competitor_keyword: brief.competitor_keyword,\n    slack_channel: brief.slack_channel,\n    report_email: brief.report_email,\n    sheet_id: brief.sheet_id,\n    signal_count: brief.signal_count,\n    risk_flag_count: brief.risk_flag_count,\n    risk_level: riskLevel,\n    route_bucket: isEscalation ? 'escalate' : 'digest',\n    sentiment_score: sentiment,\n    executive_summary: report.executive_summary || 'No summary returned.',\n    top_pain_points: Array.isArray(report.top_pain_points) ? report.top_pain_points : [],\n    competitor_gaps: Array.isArray(report.competitor_gaps) ? report.competitor_gaps : [],\n    recommended_actions: Array.isArray(report.recommended_actions) ? report.recommended_actions : [],\n    evidence_urls: Array.isArray(report.evidence_urls) ? report.evidence_urls : []\n  }\n}];"
+      },
+      "id": "node-validate-report",
+      "name": "Validate & Enrich Agent Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2784,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "route-escalate",
+                    "leftValue": "={{ $json.route_bucket }}",
+                    "rightValue": "escalate",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Critical / High Risk"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "route-digest",
+                    "leftValue": "={{ $json.route_bucket }}",
+                    "rightValue": "digest",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Normal Daily Digest"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-switch-severity",
+      "name": "Route by Risk Severity",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        3104,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst pains = (d.top_pain_points || []).slice(0, 4)\n  .map((p, i) => `${i + 1}. [${(p.severity || 'high').toUpperCase()}] ${p.theme} — \"${p.sample_quote || ''}\" ${p.source_url ? `(<${p.source_url}|source>)` : ''}`)\n  .join('\\n') || 'None extracted';\nconst actions = (d.recommended_actions || []).slice(0, 4)\n  .map((a, i) => `${i + 1}. ${a}`)\n  .join('\\n') || 'Assign brand team review';\n\nconst slackText = [\n  `🚨 *BRAND VOC ESCALATION (${d.risk_level.toUpperCase()})* — *${d.brand_keyword}*`,\n  `• *Sentiment Score*: ${d.sentiment_score}/100 | *Signals*: ${d.signal_count} (${d.risk_flag_count} risk-flagged)`,\n  `• *Run ID*: \\`${d.run_id}\\``,\n  '',\n  `*Executive Summary*\\n${d.executive_summary}`,\n  '',\n  `*Top Pain Points*\\n${pains}`,\n  '',\n  `*Recommended Next 24h Actions*\\n${actions}`\n].join('\\n');\n\nreturn [{ json: { ...d, slack_text: slackText } }];"
+      },
+      "id": "node-format-slack",
+      "name": "Format Escalation Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3392,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $json.slack_channel }}"
+        },
+        "text": "={{ $json.slack_text }}",
+        "otherOptions": {}
+      },
+      "id": "node-send-slack",
+      "name": "Send Critical Slack Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        3680,
+        208
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "slack-oauth2-account",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst gaps = (d.competitor_gaps || []).map(g => `<li>${g}</li>`).join('') || '<li>No major competitor shifts detected</li>';\nconst actions = (d.recommended_actions || []).map(a => `<li>${a}</li>`).join('') || '<li>Continue standard daily monitoring</li>';\nconst links = (d.evidence_urls || []).slice(0, 6).map(u => `<li><a href=\"${u}\">${u}</a></li>`).join('') || '<li>No direct URLs attached</li>';\n\nconst html = `\n<h2>Daily Xiaohongshu & Social VoC Brief — ${d.brand_keyword}</h2>\n<p><strong>Risk Level:</strong> ${d.risk_level.toUpperCase()} | <strong>Sentiment:</strong> ${d.sentiment_score}/100 | <strong>Signals Analyzed:</strong> ${d.signal_count}</p>\n<h3>Executive Summary</h3>\n<p>${d.executive_summary}</p>\n<h3>Competitor & Positioning Opportunities</h3>\n<ul>${gaps}</ul>\n<h3>Recommended Actions</h3>\n<ul>${actions}</ul>\n<h3>Verified Evidence Links</h3>\n<ul>${links}</ul>\n<p style=\"color:#666;font-size:12px;\">Run ID: ${d.run_id} · Generated ${d.completed_at}</p>\n`.trim();\n\nreturn [{\n  json: {\n    ...d,\n    email_subject: `[VoC Brief · ${d.risk_level.toUpperCase()}] ${d.brand_keyword} (${d.sentiment_score}/100)`,\n    email_html: html\n  }\n}];"
+      },
+      "id": "node-format-email",
+      "name": "Format Daily Digest Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3392,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "voc-alerts@example.com",
+        "toEmail": "={{ $json.report_email }}",
+        "subject": "={{ $json.email_subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.email_html }}",
+        "options": {}
+      },
+      "id": "node-send-email",
+      "name": "Send Executive Email Digest",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        3680,
+        576
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "smtp-email-account",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nreturn [{\n  json: {\n    run_id: d.run_id,\n    timestamp_utc: d.completed_at,\n    trigger_source: d.trigger_source,\n    brand_keyword: d.brand_keyword,\n    competitor_keyword: d.competitor_keyword,\n    signal_count: d.signal_count,\n    risk_flag_count: d.risk_flag_count,\n    risk_level: d.risk_level,\n    sentiment_score: d.sentiment_score,\n    executive_summary: d.executive_summary,\n    top_pain_point: (d.top_pain_points?.[0]?.theme) || '',\n    top_action: (d.recommended_actions?.[0]) || '',\n    evidence_urls: (d.evidence_urls || []).slice(0, 5).join(' | '),\n    sheet_id: d.sheet_id\n  }\n}];"
+      },
+      "id": "node-flatten-ledger",
+      "name": "Flatten Metrics for Ledger",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3392,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "VoC_Audit_Ledger"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "node-sheets-ledger",
+      "name": "Append Report to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3680,
+        896
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "google-sheets-account",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily Monitor Schedule": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On-Demand Research Form": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Normalize Brief & Idempotency Key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Brief & Idempotency Key": {
+      "main": [
+        [
+          {
+            "node": "Fetch Xiaohongshu Brand Notes",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch PGY Creator Campaigns",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Xiaohongshu Brand Notes": {
+      "main": [
+        [
+          {
+            "node": "Merge Parallel Feeds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch PGY Creator Campaigns": {
+      "main": [
+        [
+          {
+            "node": "Merge Parallel Feeds",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Parallel Feeds": {
+      "main": [
+        [
+          {
+            "node": "Deduplicate & Rank Signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplicate & Rank Signals": {
+      "main": [
+        [
+          {
+            "node": "Has New Signals?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has New Signals?": {
+      "main": [
+        [
+          {
+            "node": "Brand Intelligence AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Empty Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Brand Intelligence AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Session Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Brand Intelligence AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Report Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Brand Intelligence AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: Drill Into Note Comments": {
+      "ai_tool": [
+        [
+          {
+            "node": "Brand Intelligence AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: Verify Creator Profile": {
+      "ai_tool": [
+        [
+          {
+            "node": "Brand Intelligence AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: Cross-Check Reddit & Web": {
+      "ai_tool": [
+        [
+          {
+            "node": "Brand Intelligence AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brand Intelligence AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Validate & Enrich Agent Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & Enrich Agent Report": {
+      "main": [
+        [
+          {
+            "node": "Route by Risk Severity",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Flatten Metrics for Ledger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Risk Severity": {
+      "main": [
+        [
+          {
+            "node": "Format Escalation Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Daily Digest Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Escalation Alert": {
+      "main": [
+        [
+          {
+            "node": "Send Critical Slack Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Daily Digest Email": {
+      "main": [
+        [
+          {
+            "node": "Send Executive Email Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flatten Metrics for Ledger": {
+      "main": [
+        [
+          {
+            "node": "Append Report to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

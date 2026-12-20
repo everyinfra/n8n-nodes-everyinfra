@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Reddit & X High-Intent Buyer Signal Monitor (EveryInfra)\n\nWatch our quick setup walkthrough:\n@[youtube](k8MffCphXJY)\n\n### What this workflow does\n1. Scans **Reddit** buyer pain-point threads (`reddit/painpoint`) and **X (Twitter)** live discussions (`twitter/search`) in parallel.\n2. Scores posts asking for alternatives, pricing, or API recommendations.\n3. Multi-branch IF routing:\n   - **High-intent thread**: Fetches full Reddit comments (`reddit/comments`), drafts a concise technical answer with GPT-4o-mini, and alerts your growth Slack channel.\n   - **Low-intent mentions**: Logs into Google Sheets for product feedback analysis.\n\nGet an API key: https://everyinfra.com/en/reddit-api?ref=d1-n8n-intent-b1",
+        "content": "## Reddit & X High-Intent Buyer Signal Monitor (EveryInfra)\n\nWatch our quick setup walkthrough:\n@[youtube](k8MffCphXJY)\n\n### What this workflow does\n1. Scans **Reddit** buyer pain-point threads (`reddit/search`) and **X (Twitter)** live discussions (`twitter/search`) in parallel.\n2. Scores posts asking for alternatives, pricing, or API recommendations.\n3. Multi-branch IF routing:\n   - **High-intent thread**: Fetches full Reddit comments (`reddit/comments`), drafts a concise technical answer with GPT-4o-mini, and alerts your growth Slack channel.\n   - **Low-intent mentions**: Logs into Google Sheets for product feedback analysis.\n\nGet an API key: https://everyinfra.com/en/reddit-api?ref=d1-n8n-intent-b1",
         "height": 440,
         "width": 540,
         "color": 4
@@ -73,7 +73,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ platform: 'reddit', action: 'painpoint', params: { keyword: $json.keyword } }) }}"
+        "jsonBody": "={{ JSON.stringify({ platform: 'reddit', action: 'search', params: { keyword: $json.keyword } }) }}"
       },
       "id": "everyinfra-primary",
       "name": "EveryInfra — Reddit Pain Points",
