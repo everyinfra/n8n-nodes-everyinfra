@@ -1,5 +1,9 @@
 # n8n-nodes-everyinfra
 
+[![npm version](https://img.shields.io/npm/v/n8n-nodes-everyinfra?style=flat-square&color=EA4B71)](https://www.npmjs.com/package/n8n-nodes-everyinfra)
+[![Official Chrome Extension](https://img.shields.io/badge/Chrome_Extension-Page_Data_to_JSON_%26_MCP-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/gnmkblkcbedikacekhcbjklafgdifknk)
+[![Cloud CLI](https://img.shields.io/badge/Cloud_CLI-@everyinfra/cli-0F766E?style=flat-square)](https://github.com/everyinfra/everyinfra-cli)
+
 Official [EveryInfra](https://everyinfra.com/en/docs?ref=d1-n8n-readme-b1) community node & **AI Agent Tool** for [n8n](https://n8n.io).
 
 Collect structured public data from **127 platforms (1,080 APIs)**, extract **platform-native video transcripts**, and run **17 web search tools** behind one API key — pay-as-you-go USD starting at **$0.56 per 1,000 requests** with per-key USD spend caps and RPM limits.
