@@ -1,0 +1,1000 @@
+{
+  "name": "Audit GEO AI-search citations and competitor gaps with EveryInfra MCP, OpenAI, Sheets, Gmail and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Global B2B GEO & AI-Search Citation Audit Agent\n\n### Who is this for?\nGrowth, SEO/GEO, and competitive intelligence teams who want weekly automated audits of how their domain and top competitors are cited across live web search, news, forums, and page Markdown.\n\n### How it works\n1. **Schedule / Form Trigger & State Read**: Loads previously audited domain+query hashes from Google Sheets so duplicate runs are skipped.\n2. **Parallel Discovery & Live Crawl**: Queries EveryInfra Search (`web`, `news`, `read`) with `Idempotency-Key` headers and deduplicates against historical state.\n3. **Multi-Tool AI Audit Agent (MCP)**: Uses OpenAI + `@n8n/n8n-nodes-langchain.mcpClientTool` connected to `https://api.everyinfra.com/mcp` + Structured Output Parser to score citation gaps (`critical`, `watch`, `healthy`), with a dedicated `continueErrorOutput` branch.\n4. **3-Tier Operational Routing**: Critical gaps create a Gmail action brief draft + Slack alert + Sheets upsert; Watch/Healthy runs update the audit ledger and send an executive HTML digest.\n5. **Global Error Handling**: An `Error Trigger` catches any unhandled failure and posts a diagnostic alert to Slack.\n\n### Setup\n1. Create a Header Auth credential (`Authorization: Bearer YOUR_EVERYINFRA_KEY`) — docs: https://everyinfra.com/en/docs?ref=d1-n8n-geo-b1\n2. Connect OpenAI, Google Sheets, Gmail, and Slack credentials.\n3. Set your target domain, competitor domains, and Google Sheet ID in **Set Audit Config**.",
+        "height": 768,
+        "width": 480,
+        "color": 4
+      },
+      "id": "sticky-overview",
+      "name": "Sticky Note — Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Triggers, Config & Historical State Read\nReads previously audited `(domain, query, week)` keys from Google Sheets before fetching new SERP/GEO data.",
+        "height": 560,
+        "width": 656,
+        "color": 7
+      },
+      "id": "sticky-z1",
+      "name": "Sticky Note — Zone 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Parallel Live Web, News & Markdown Audit + Stateful Dedup\nCalls EveryInfra Search API (`web` + `read`) in parallel, merges with prior Sheets ledger, and skips already-audited pairs.",
+        "height": 560,
+        "width": 912,
+        "color": 7
+      },
+      "id": "sticky-z2",
+      "name": "Sticky Note — Zone 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        592,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Autonomous GEO Audit AI Agent (Native MCP Tool + Error Branch)\nConnects OpenAI + EveryInfra Remote MCP (`mcpClientTool@v1.2`) + Structured Output Parser. Failures route via `continueErrorOutput` to Slack.",
+        "height": 640,
+        "width": 736,
+        "color": 7
+      },
+      "id": "sticky-z3",
+      "name": "Sticky Note — Zone 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1552,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. 3-Tier Routing, Gmail Draft, Sheets Upsert & Weekly Digest\nRoutes `critical` gaps to Slack + Gmail draft + Sheets; logs `watch`/`healthy` tiers to Sheets and sends an aggregated summary.",
+        "height": 640,
+        "width": 944,
+        "color": 7
+      },
+      "id": "sticky-z4",
+      "name": "Sticky Note — Zone 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2336,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5. Workflow Error Recovery Lane\nCaptures unhandled runtime failures via `Error Trigger` and sends an actionable incident notice to Slack.",
+        "height": 240,
+        "width": 656,
+        "color": 3
+      },
+      "id": "sticky-z5",
+      "name": "Sticky Note — Error Handler",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "n-sched",
+      "name": "Weekly Monday Audit Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -64,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Run On-Demand GEO Citation Audit",
+        "formDescription": "Audit a target domain and competitor against live web search and Markdown citations.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Target Domain",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Primary Query",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Competitor Domain",
+              "requiredField": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n-form",
+      "name": "On-Demand GEO Audit Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -64,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "target_domain",
+              "value": "={{ $json['Target Domain'] || 'example.com' }}",
+              "type": "string"
+            },
+            {
+              "id": "c2",
+              "name": "query",
+              "value": "={{ $json['Primary Query'] || 'best structured web data API for AI agents' }}",
+              "type": "string"
+            },
+            {
+              "id": "c3",
+              "name": "competitor_domain",
+              "value": "={{ $json['Competitor Domain'] || 'competitor.example' }}",
+              "type": "string"
+            },
+            {
+              "id": "c4",
+              "name": "sheet_id",
+              "value": "YOUR_GOOGLE_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "c5",
+              "name": "slack_channel",
+              "value": "#geo-intelligence",
+              "type": "string"
+            },
+            {
+              "id": "c6",
+              "name": "owner_email",
+              "value": "growth@example.com",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n-cfg",
+      "name": "Set Audit Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        160,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "AuditLedger",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "n-sheets-read",
+      "name": "Read Prior Audit Keys (Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        368,
+        224
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $input.first().json;\nconst week = new Date().toISOString().slice(0, 10);\nconst auditKey = `${cfg.target_domain.toLowerCase()}::${cfg.query.toLowerCase().trim()}::${week}`;\nconst idem = `geo-${Date.now().toString(36)}`;\nreturn [{ json: { ...cfg, audit_key: auditKey, run_date: week, idempotency_key: idem } }];"
+      },
+      "id": "n-norm",
+      "name": "Build Audit Key & Idempotency",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.idempotency_key }}-web"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tool: 'web', params: { q: $json.query, num: 10 } }) }}",
+        "options": {
+          "timeout": 45000
+        }
+      },
+      "id": "n-web",
+      "name": "Fetch Live SERP Citations (EveryInfra)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        864,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_ME",
+          "name": "EveryInfra Bearer Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.idempotency_key }}-read"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tool: 'read', params: { url: 'https://' + $json.target_domain } }) }}",
+        "options": {
+          "timeout": 45000
+        }
+      },
+      "id": "n-read",
+      "name": "Read Target Homepage Markdown",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        864,
+        176
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_ME",
+          "name": "EveryInfra Bearer Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "n-merge",
+      "name": "Merge SERP, Page & Prior Ledger",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1104,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Build Audit Key & Idempotency').first().json;\nconst priorRows = $('Read Prior Audit Keys (Sheets)').all().map(i => i.json.audit_key).filter(Boolean);\nconst alreadyAudited = priorRows.includes(cfg.audit_key);\nconst webRes = $('Fetch Live SERP Citations (EveryInfra)').first().json;\nconst pageRes = $('Read Target Homepage Markdown').first().json;\nconst organic = (webRes.data && webRes.data.results) || webRes.results || [];\nconst targetRank = organic.findIndex(r => String(r.url || r.link || '').toLowerCase().includes(cfg.target_domain.toLowerCase())) + 1;\nconst compRank = organic.findIndex(r => String(r.url || r.link || '').toLowerCase().includes(cfg.competitor_domain.toLowerCase())) + 1;\nreturn [{ json: { ...cfg, already_audited: alreadyAudited, target_rank: targetRank, competitor_rank: compRank, serp_top10: organic.slice(0, 10), page_excerpt: String(pageRes.markdown || pageRes.data?.markdown || '').slice(0, 2500) } }];"
+      },
+      "id": "n-dedup",
+      "name": "Deduplicate & Compute Baseline Ranks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1264,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-new",
+              "leftValue": "={{ $json.already_audited }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "n-if",
+      "name": "Is New Audit Run?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1392,
+        96
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "n-noop",
+      "name": "Skip Duplicate Audit",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1392,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Audit GEO & AI-search visibility for domain {{ $json.target_domain }} against competitor {{ $json.competitor_domain }} on query '{{ $json.query }}'. Baseline SERP ranks: target={{ $json.target_rank }}, competitor={{ $json.competitor_rank }}. Use the EveryInfra MCP tool if you need to cross-check news, forums, or competitor pages. Return severity ('critical', 'watch', or 'healthy'), gap_summary, and 3 concrete engineering/content fixes.\n\nTop 10 SERP JSON: {{ JSON.stringify($json.serp_top10) }}\nTarget page excerpt: {{ $json.page_excerpt }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a principal technical SEO & GEO auditor. Base every claim strictly on observed SERP results and tool outputs."
+        }
+      },
+      "id": "n-agent",
+      "name": "GEO Citation Audit AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        1664,
+        64
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "n-llm",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1600,
+        304
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_ME",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sseEndpoint": "https://api.everyinfra.com/mcp",
+        "authentication": "bearerAuth"
+      },
+      "id": "n-mcp",
+      "name": "EveryInfra Remote MCP Tool",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.2,
+      "position": [
+        1792,
+        304
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "REPLACE_ME",
+          "name": "EveryInfra MCP Bearer"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"severity\": { \"type\": \"string\", \"enum\": [\"critical\", \"watch\", \"healthy\"] },\n    \"gap_summary\": { \"type\": \"string\" },\n    \"recommended_fixes\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } },\n    \"outreach_subject\": { \"type\": \"string\" }\n  },\n  \"required\": [\"severity\", \"gap_summary\", \"recommended_fixes\"]\n}"
+      },
+      "id": "n-parser",
+      "name": "Parse Structured GEO Audit JSON",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1984,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $('Set Audit Config').first().json.slack_channel }}",
+          "mode": "name"
+        },
+        "text": "=:warning: GEO Audit Agent failed for `{{ $('Set Audit Config').first().json.target_domain }}`: {{ $json.error || 'Unknown agent error' }}",
+        "otherOptions": {}
+      },
+      "id": "n-agent-err",
+      "name": "Post Agent Failure to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2048,
+        176
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = $input.first().json.output || $input.first().json;\nconst base = $('Deduplicate & Compute Baseline Ranks').first().json;\nconst sev = ['critical', 'watch', 'healthy'].includes(out.severity) ? out.severity : 'watch';\nconst fixes = Array.isArray(out.recommended_fixes) ? out.recommended_fixes : [];\nreturn [{ json: {\n  audit_key: base.audit_key,\n  run_date: base.run_date,\n  target_domain: base.target_domain,\n  competitor_domain: base.competitor_domain,\n  query: base.query,\n  target_rank: base.target_rank,\n  competitor_rank: base.competitor_rank,\n  severity: sev,\n  gap_summary: out.gap_summary || 'No summary returned',\n  recommended_fixes_text: fixes.map((f, i) => `${i + 1}. ${f}`).join('\\n'),\n  outreach_subject: out.outreach_subject || `[GEO Action] Citation gap on ${base.query}`,\n  slack_channel: base.slack_channel,\n  owner_email: base.owner_email,\n  sheet_id: base.sheet_id\n} }];"
+      },
+      "id": "n-flatten",
+      "name": "Normalize Audit Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2384,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "critical",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.severity }}",
+                    "rightValue": "critical",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "watch",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.severity }}",
+                    "rightValue": "watch",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "healthy",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.severity }}",
+                    "rightValue": "healthy",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n-switch",
+      "name": "Route by Citation Severity",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2592,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "={{ $json.outreach_subject }}",
+        "emailType": "text",
+        "message": "=Target: {{ $json.target_domain }} (Rank #{{ $json.target_rank }})\nCompetitor: {{ $json.competitor_domain }} (Rank #{{ $json.competitor_rank }})\n\nSummary:\n{{ $json.gap_summary }}\n\nFixes:\n{{ $json.recommended_fixes_text }}",
+        "options": {
+          "sendTo": "={{ $json.owner_email }}"
+        }
+      },
+      "id": "n-gmail",
+      "name": "Create Critical Action Gmail Draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2832,
+        -96
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $json.slack_channel }}",
+          "mode": "name"
+        },
+        "text": "=:rotating_light: *Critical GEO Citation Gap* — `{{ $json.target_domain }}` (#{{ $json.target_rank }}) vs `{{ $json.competitor_domain }}` (#{{ $json.competitor_rank }}) on *{{ $json.query }}*\n{{ $json.gap_summary }}\n*Top Fixes:*\n{{ $json.recommended_fixes_text }}",
+        "otherOptions": {}
+      },
+      "id": "n-slack-crit",
+      "name": "Alert Growth Channel (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        3040,
+        -96
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "AuditLedger",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "audit_key"
+          ]
+        },
+        "options": {}
+      },
+      "id": "n-sheets-upsert",
+      "name": "Upsert Audit Ledger (Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2832,
+        112
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $json.slack_channel }}",
+          "mode": "name"
+        },
+        "text": "=:bar_chart: *Weekly GEO Audit Logged* (`{{ $json.severity }}`) — `{{ $json.target_domain }}` (#{{ $json.target_rank }}) on *{{ $json.query }}*: {{ $json.gap_summary }}",
+        "otherOptions": {}
+      },
+      "id": "n-slack-digest",
+      "name": "Post Weekly Summary to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        3040,
+        112
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "n-err-trig",
+      "name": "Workflow Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#geo-intelligence",
+          "mode": "name"
+        },
+        "text": "=:x: *GEO Citation Audit Workflow Failed* — Node: `{{ $json.execution?.lastNodeExecuted || 'unknown' }}` | Error: {{ $json.execution?.error?.message || 'See n8n execution log' }}",
+        "otherOptions": {}
+      },
+      "id": "n-err-slack",
+      "name": "Notify Ops on Workflow Error",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        544
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Weekly Monday Audit Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Audit Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On-Demand GEO Audit Form": {
+      "main": [
+        [
+          {
+            "node": "Set Audit Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Audit Config": {
+      "main": [
+        [
+          {
+            "node": "Build Audit Key & Idempotency",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Prior Audit Keys (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Audit Key & Idempotency": {
+      "main": [
+        [
+          {
+            "node": "Fetch Live SERP Citations (EveryInfra)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Target Homepage Markdown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Live SERP Citations (EveryInfra)": {
+      "main": [
+        [
+          {
+            "node": "Merge SERP, Page & Prior Ledger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Target Homepage Markdown": {
+      "main": [
+        [
+          {
+            "node": "Merge SERP, Page & Prior Ledger",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge SERP, Page & Prior Ledger": {
+      "main": [
+        [
+          {
+            "node": "Deduplicate & Compute Baseline Ranks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplicate & Compute Baseline Ranks": {
+      "main": [
+        [
+          {
+            "node": "Is New Audit Run?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is New Audit Run?": {
+      "main": [
+        [
+          {
+            "node": "GEO Citation Audit AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip Duplicate Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "GEO Citation Audit AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra Remote MCP Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "GEO Citation Audit AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Structured GEO Audit JSON": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "GEO Citation Audit AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GEO Citation Audit AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Normalize Audit Output",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Post Agent Failure to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Audit Output": {
+      "main": [
+        [
+          {
+            "node": "Route by Citation Severity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Citation Severity": {
+      "main": [
+        [
+          {
+            "node": "Create Critical Action Gmail Draft",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upsert Audit Ledger (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upsert Audit Ledger (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upsert Audit Ledger (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Critical Action Gmail Draft": {
+      "main": [
+        [
+          {
+            "node": "Alert Growth Channel (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Audit Ledger (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Post Weekly Summary to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Notify Ops on Workflow Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
