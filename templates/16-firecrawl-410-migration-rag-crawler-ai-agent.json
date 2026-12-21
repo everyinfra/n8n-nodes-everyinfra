@@ -1,0 +1,1077 @@
+{
+  "name": "Firecrawl v1 410 Replacement: Multi-Tool Site Crawler & RAG AI Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Firecrawl v1 HTTP 410 Replacement: Multi-Tool Site Crawler & RAG Knowledge AI Agent\n\n### Who is this for?\nTeams migrating broken Firecrawl v1 (`/v1/scrape`, `/v1/map`, `/v1/crawl`) n8n workflows returning HTTP 410, or anyone building automated documentation monitors, competitor changelog trackers, and clean Markdown RAG ingestion pipelines.\n\n### How it works\n1. **Dual Triggers & Brief Normalization**: Runs on a daily schedule or on-demand via an n8n Form (`target_url`, `focus_topic`, `max_pages`, `slack_channel`). Mints a deterministic `run_id` and `Idempotency-Key`.\n2. **Parallel Discovery (`map` + `read`)**: Calls EveryInfra `POST /api/v1/search` with `tool: \"map\"` (fast URL tree discovery) and `tool: \"read\"` (clean Markdown of the landing/docs entry page) in parallel at `$0.69/1K`.\n3. **URL Filtering & Candidate Ranking**: Deduplicates mapped URLs, filters by your `focus_topic` keywords, and passes the highest-value URLs to the AI Agent.\n4. **Autonomous Multi-Tool RAG AI Agent**: Uses OpenAI + session memory + 3 live HTTP tools (`read` for full-page Markdown, `crawl` for natural-language multi-page docs crawl, and `web` for external forum/news cross-check) and enforces a strict structured JSON schema (`change_severity`, `key_changes`, `rag_chunks`).\n5. **Change Routing + RAG Index Ledger**: Sends `breaking` / `notable` pricing or API doc changes to Slack, emails `routine` digests, and logs every structured chunk to Google Sheets for downstream vector indexing.\n\n### Setup (3 minutes)\n1. **EveryInfra API Key**: Create an `HTTP Header Auth` credential (`Name`: `Authorization`, `Value`: `Bearer <YOUR_EVERYINFRA_API_KEY>`). Get your key at [EveryInfra Docs](https://everyinfra.com/en/docs?ref=d1-fc410-n8n-b1) — pay-as-you-go USD (`$0.69/1K` for `read`/`map`/`crawl`/`web`) with per-key USD spend caps and RPM limits.\n2. **OpenAI / Slack / SMTP / Google Sheets**: Connect credentials and update defaults in **Workflow Configuration**.\n",
+        "height": 672,
+        "width": 528,
+        "color": 5
+      },
+      "id": "st-ov",
+      "name": "Sticky Note — Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Video Walkthrough\n\n@[youtube](k8MffCphXJY)\n\nSee how EveryInfra unified REST search, crawl, and social endpoints plug straight into n8n Cloud and self-hosted AI Agents with zero headless Chrome setup.\n",
+        "height": 368,
+        "width": 528,
+        "color": 4
+      },
+      "id": "st-vid",
+      "name": "Sticky Note — Video Walkthrough",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Dual Triggers & Crawl Brief\n\nStarts daily or on-demand via Form, merges defaults, and mints an `Idempotency-Key`.",
+        "height": 672,
+        "width": 608,
+        "color": 7
+      },
+      "id": "st-z1",
+      "name": "Sticky Note — Zone 1 Triggers",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        576,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Parallel Site Map & Entry Read ($0.69/1K)\n\nReplaces Firecrawl `/v1/map` and `/v1/scrape` (HTTP 410) with EveryInfra `map` + `read`, then scores candidate URLs.",
+        "height": 672,
+        "width": 736,
+        "color": 6
+      },
+      "id": "st-z2",
+      "name": "Sticky Note — Zone 2 Discovery",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1232,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Multi-Tool RAG Crawler AI Agent\n\nUses OpenAI + Memory + 3 EveryInfra HTTP tools (`read`, `crawl`, `web`) and outputs strict structured RAG chunks.",
+        "height": 1072,
+        "width": 976,
+        "color": 3
+      },
+      "id": "st-z3",
+      "name": "Sticky Note — Zone 3 AI Agent",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2016,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4A. Breaking / Notable Change Alerts (Slack)\n\nRoutes breaking API, pricing, or docs shifts directly to Slack.",
+        "height": 448,
+        "width": 928,
+        "color": 2
+      },
+      "id": "st-z4a",
+      "name": "Sticky Note — Zone 4A Alerts",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3040,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4B. Routine Crawl Digest (Email)\n\nSends structured routine documentation summaries via SMTP.",
+        "height": 272,
+        "width": 928,
+        "color": 4
+      },
+      "id": "st-z4b",
+      "name": "Sticky Note — Zone 4B Email",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3040,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4C. Structured RAG Index Ledger (Google Sheets)\n\nFlattens every extracted chunk into a durable sheet ready for vector sync.",
+        "height": 288,
+        "width": 928,
+        "color": 7
+      },
+      "id": "st-z4c",
+      "name": "Sticky Note — Zone 4C Ledger",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3040,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "n-sched",
+      "name": "Daily Crawl Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        624,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Site Crawl & RAG Brief",
+        "formDescription": "Run an on-demand clean Markdown site map & crawl without headless Chrome.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Target URL",
+              "placeholder": "https://docs.example.com",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Focus Topic",
+              "placeholder": "pricing authentication changelog",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Max Pages",
+              "fieldType": "number",
+              "placeholder": "10",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Slack Channel",
+              "placeholder": "#docs-monitor",
+              "requiredField": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n-form",
+      "name": "On-Demand Crawl Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        624,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "target_url",
+              "value": "https://everyinfra.com/en/docs",
+              "type": "string"
+            },
+            {
+              "id": "c2",
+              "name": "focus_topic",
+              "value": "pricing authentication changelog",
+              "type": "string"
+            },
+            {
+              "id": "c3",
+              "name": "max_pages",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "c4",
+              "name": "slack_channel",
+              "value": "#docs-monitor",
+              "type": "string"
+            },
+            {
+              "id": "c5",
+              "name": "report_email",
+              "value": "YOUR_REPORT_EMAIL",
+              "type": "string"
+            },
+            {
+              "id": "c6",
+              "name": "sheet_id",
+              "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "n-cfg",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        832,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Workflow Configuration').first().json;\nconst inc = $input.first().json || {};\nconst targetUrl = String(inc['Target URL'] || inc.target_url || cfg.target_url || 'https://everyinfra.com/en/docs').trim();\nconst focusTopic = String(inc['Focus Topic'] || inc.focus_topic || cfg.focus_topic || 'pricing authentication changelog').trim();\nconst maxPages = Math.min(25, Math.max(3, Number(inc['Max Pages'] || inc.max_pages || cfg.max_pages || 10) || 10));\nconst slackChannel = String(inc['Slack Channel'] || inc.slack_channel || cfg.slack_channel || '#docs-monitor').trim();\nconst reportEmail = String(cfg.report_email || 'YOUR_REPORT_EMAIL').trim();\nconst sheetId = String(cfg.sheet_id || 'REPLACE_WITH_GOOGLE_SHEET_ID').trim();\nconst domain = targetUrl.replace(/^https?:\\/\\//i, '').split('/')[0];\nconst now = new Date();\nconst runId = `crawl-${domain.replace(/[^a-z0-9]+/gi, '-').slice(0, 20)}-${now.toISOString().slice(0, 10)}`;\nreturn [{\n  json: {\n    run_id: runId,\n    idempotency_key: `${runId}-v1`,\n    started_at: now.toISOString(),\n    target_url: targetUrl,\n    site_domain: domain,\n    focus_topic: focusTopic,\n    max_pages: maxPages,\n    slack_channel: slackChannel,\n    report_email: reportEmail,\n    sheet_id: sheetId\n  }\n}];"
+      },
+      "id": "n-norm",
+      "name": "Normalize Crawl Brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.idempotency_key }}-map"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tool: 'map', url: $json.target_url, num: $json.max_pages }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "n-map",
+      "name": "EveryInfra Map Site URLs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1296,
+        208
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "everyinfra-header-auth",
+          "name": "EveryInfra API Key (Bearer)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.idempotency_key }}-read"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tool: 'read', url: $json.target_url }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "n-read",
+      "name": "EveryInfra Read Entry Markdown",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1296,
+        432
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "everyinfra-header-auth",
+          "name": "EveryInfra API Key (Bearer)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "append"
+      },
+      "id": "n-merge",
+      "name": "Merge Map & Entry Read",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1536,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const brief = $('Normalize Crawl Brief').first().json;\nconst items = $input.all();\nconst keywords = brief.focus_topic.toLowerCase().split(/\\s+/).filter(w => w.length > 2);\nconst urls = new Set([brief.target_url]);\nlet entryMarkdown = '';\n\nfor (const it of items) {\n  const j = it.json || {};\n  const data = j.data || j;\n  if (typeof data?.markdown === 'string' && data.markdown.length > entryMarkdown.length) {\n    entryMarkdown = data.markdown.slice(0, 4000);\n  } else if (typeof data?.text === 'string' && data.text.length > entryMarkdown.length) {\n    entryMarkdown = data.text.slice(0, 4000);\n  }\n  const list = data?.urls || data?.links || data?.results || data?.items || (Array.isArray(data) ? data : []);\n  if (Array.isArray(list)) {\n    for (const row of list) {\n      const u = typeof row === 'string' ? row : (row?.url || row?.link || '');\n      if (u && /^https?:\\/\\//i.test(u)) urls.add(u);\n    }\n  }\n}\n\nconst scored = Array.from(urls).map(u => {\n  const lower = u.toLowerCase();\n  const hits = keywords.reduce((acc, kw) => acc + (lower.includes(kw) ? 1 : 0), 0);\n  return { url: u, relevance_score: hits + (lower.includes('doc') || lower.includes('pricing') || lower.includes('changelog') ? 1 : 0) };\n}).sort((a, b) => b.relevance_score - a.relevance_score).slice(0, brief.max_pages);\n\nreturn [{\n  json: {\n    ...brief,\n    candidate_count: scored.length,\n    candidate_urls: scored,\n    entry_preview: entryMarkdown\n  }\n}];"
+      },
+      "id": "n-rank",
+      "name": "Rank & Filter Mapped URLs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-urls",
+              "leftValue": "={{ $json.candidate_count }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "n-if",
+      "name": "Has Candidate URLs?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2080,
+        320
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "n-noop",
+      "name": "Log Empty Map",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2080,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Site Domain: {{ $json.site_domain }}\nFocus Topic: {{ $json.focus_topic }}\nCandidate URLs:\n{{ JSON.stringify($json.candidate_urls, null, 2) }}\n\nEntry Page Preview:\n{{ $json.entry_preview }}\n\nInspect the highest-priority URLs using your read/crawl/web tools and return the strict structured JSON RAG digest.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a Technical Documentation & RAG Knowledge Analyst. Inspect candidate URLs using `Tool: Read Page Markdown` or `Tool: Crawl Subpages`, cross-check external announcements with `Tool: Live Web Search` if breaking changes appear, and return clean, non-fabricated RAG chunks matching the required JSON schema.",
+          "maxIterations": 8
+        }
+      },
+      "id": "n-agent",
+      "name": "RAG Crawler AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        2416,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "n-llm",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2080,
+        720
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-api-account",
+          "name": "OpenAI API account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Normalize Crawl Brief').first().json.run_id }}",
+        "contextWindowLength": 8
+      },
+      "id": "n-mem",
+      "name": "Crawl Session Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.2,
+      "position": [
+        2256,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"required\": [\n    \"site_domain\",\n    \"change_severity\",\n    \"pages_analyzed\",\n    \"executive_brief\",\n    \"key_changes\",\n    \"rag_chunks\",\n    \"verified_urls\"\n  ],\n  \"properties\": {\n    \"site_domain\": {\n      \"type\": \"string\"\n    },\n    \"change_severity\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"breaking\",\n        \"notable\",\n        \"routine\"\n      ]\n    },\n    \"pages_analyzed\": {\n      \"type\": \"number\"\n    },\n    \"executive_brief\": {\n      \"type\": \"string\"\n    },\n    \"key_changes\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    },\n    \"rag_chunks\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"title\": {\n            \"type\": \"string\"\n          },\n          \"source_url\": {\n            \"type\": \"string\"\n          },\n          \"summary\": {\n            \"type\": \"string\"\n          },\n          \"tags\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"string\"\n            }\n          }\n        },\n        \"required\": [\n          \"title\",\n          \"source_url\",\n          \"summary\"\n        ]\n      }\n    },\n    \"verified_urls\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    }\n  }\n}"
+      },
+      "id": "n-parser",
+      "name": "Structured RAG Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2432,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Fetch clean Markdown/text from a single URL (replaces Firecrawl /v1/scrape at $0.69/1K).",
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tool: 'read', url: $fromAI('url', 'Exact webpage URL to extract clean Markdown from', 'string') }) }}",
+        "options": {
+          "timeout": 25000
+        }
+      },
+      "id": "n-t-read",
+      "name": "Tool: Read Page Markdown",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        2608,
+        720
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "everyinfra-header-auth",
+          "name": "EveryInfra API Key (Bearer)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Crawl multiple pages under a site URL using natural-language instructions (replaces Firecrawl /v1/crawl at $0.69/1K).",
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tool: 'crawl', url: $fromAI('url', 'Root URL to crawl', 'string'), instructions: $fromAI('instructions', 'Natural-language description of which pages to crawl', 'string'), num: 5 }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "n-t-crawl",
+      "name": "Tool: Crawl Subpages",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        2784,
+        720
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "everyinfra-header-auth",
+          "name": "EveryInfra API Key (Bearer)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Search live web pages to cross-check deprecations, pricing updates, or developer discussions ($0.69/1K).",
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tool: 'web', q: $fromAI('q', 'Web search query string', 'string'), num: 5 }) }}",
+        "options": {
+          "timeout": 25000
+        }
+      },
+      "id": "n-t-web",
+      "name": "Tool: Live Web Search",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        2688,
+        912
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "everyinfra-header-auth",
+          "name": "EveryInfra API Key (Bearer)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const brief = $('Rank & Filter Mapped URLs').first().json;\nconst raw = $input.first().json || {};\nlet rep = raw.output || raw;\nif (typeof rep === 'string') {\n  try { rep = JSON.parse(rep); } catch {\n    rep = {\n      site_domain: brief.site_domain,\n      change_severity: 'routine',\n      pages_analyzed: brief.candidate_count,\n      executive_brief: rep.slice(0, 900),\n      key_changes: [],\n      rag_chunks: [],\n      verified_urls: brief.candidate_urls.slice(0, 5).map(x => x.url)\n    };\n  }\n}\nconst sev = ['breaking', 'notable', 'routine'].includes(String(rep.change_severity || '').toLowerCase())\n  ? String(rep.change_severity).toLowerCase()\n  : 'routine';\nreturn [{\n  json: {\n    run_id: brief.run_id,\n    completed_at: new Date().toISOString(),\n    site_domain: rep.site_domain || brief.site_domain,\n    focus_topic: brief.focus_topic,\n    slack_channel: brief.slack_channel,\n    report_email: brief.report_email,\n    sheet_id: brief.sheet_id,\n    change_severity: sev,\n    route_bucket: sev === 'routine' ? 'digest' : 'alert',\n    pages_analyzed: Number(rep.pages_analyzed || brief.candidate_count || 0),\n    executive_brief: rep.executive_brief || 'No summary returned.',\n    key_changes: Array.isArray(rep.key_changes) ? rep.key_changes : [],\n    rag_chunks: Array.isArray(rep.rag_chunks) ? rep.rag_chunks : [],\n    verified_urls: Array.isArray(rep.verified_urls) ? rep.verified_urls : []\n  }\n}];"
+      },
+      "id": "n-val",
+      "name": "Validate & Enrich RAG Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2784,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r-alert",
+                    "leftValue": "={{ $json.route_bucket }}",
+                    "rightValue": "alert",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Breaking / Notable"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r-dig",
+                    "leftValue": "={{ $json.route_bucket }}",
+                    "rightValue": "digest",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Routine Digest"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n-switch",
+      "name": "Route by Change Severity",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        3104,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst changes = (d.key_changes || []).slice(0, 5).map((c, i) => `${i + 1}. ${c}`).join('\\n') || 'See brief below';\nconst urls = (d.verified_urls || []).slice(0, 4).map(u => `• ${u}`).join('\\n');\nreturn [{\n  json: {\n    ...d,\n    slack_text: [\n      `🔎 *DOCS / SITE CHANGE ALERT (${d.change_severity.toUpperCase()})* — *${d.site_domain}*`,\n      `• *Topic*: ${d.focus_topic} | *Pages Analyzed*: ${d.pages_analyzed} | *RAG Chunks*: ${(d.rag_chunks || []).length}`,\n      '',\n      `*Executive Brief*\\n${d.executive_brief}`,\n      '',\n      `*Key Changes*\\n${changes}`,\n      urls ? `\\n*Verified Sources*\\n${urls}` : ''\n    ].filter(Boolean).join('\\n')\n  }\n}];"
+      },
+      "id": "n-fmt-sl",
+      "name": "Format Change Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3392,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $json.slack_channel }}"
+        },
+        "text": "={{ $json.slack_text }}",
+        "otherOptions": {}
+      },
+      "id": "n-slack",
+      "name": "Send Slack Change Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        3680,
+        208
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "slack-oauth2-account",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst chunks = (d.rag_chunks || []).slice(0, 8)\n  .map(c => `<li><strong>${c.title}</strong> (<a href=\"${c.source_url}\">${c.source_url}</a>): ${c.summary}</li>`).join('') || '<li>No new chunks extracted</li>';\nreturn [{\n  json: {\n    ...d,\n    email_subject: `[RAG Crawl · ${d.change_severity.toUpperCase()}] ${d.site_domain} (${(d.rag_chunks || []).length} chunks)`,\n    email_html: `<h2>Site Crawl & RAG Digest — ${d.site_domain}</h2><p>${d.executive_brief}</p><h3>Structured RAG Chunks</h3><ul>${chunks}</ul><p style=\"font-size:12px;color:#666;\">Run ID: ${d.run_id}</p>`\n  }\n}];"
+      },
+      "id": "n-fmt-em",
+      "name": "Format Routine Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3392,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "YOUR_SENDER_EMAIL",
+        "toEmail": "={{ $json.report_email }}",
+        "subject": "={{ $json.email_subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.email_html }}",
+        "options": {}
+      },
+      "id": "n-email",
+      "name": "Send Routine Email Digest",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        3680,
+        576
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "smtp-email-account",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst chunks = (d.rag_chunks && d.rag_chunks.length) ? d.rag_chunks : [{ title: d.site_domain, source_url: d.verified_urls?.[0] || '', summary: d.executive_brief, tags: [d.change_severity] }];\nreturn chunks.map(c => ({\n  json: {\n    run_id: d.run_id,\n    timestamp_utc: d.completed_at,\n    site_domain: d.site_domain,\n    change_severity: d.change_severity,\n    chunk_title: c.title || '',\n    source_url: c.source_url || '',\n    summary: c.summary || '',\n    tags: Array.isArray(c.tags) ? c.tags.join(', ') : '',\n    sheet_id: d.sheet_id\n  }\n}));"
+      },
+      "id": "n-flat",
+      "name": "Flatten Chunks for Ledger",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3392,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "RAG_Index_Ledger"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "n-sheets",
+      "name": "Append Chunks to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3680,
+        896
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "google-sheets-account",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily Crawl Schedule": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On-Demand Crawl Form": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Normalize Crawl Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Crawl Brief": {
+      "main": [
+        [
+          {
+            "node": "EveryInfra Map Site URLs",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EveryInfra Read Entry Markdown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra Map Site URLs": {
+      "main": [
+        [
+          {
+            "node": "Merge Map & Entry Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra Read Entry Markdown": {
+      "main": [
+        [
+          {
+            "node": "Merge Map & Entry Read",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Map & Entry Read": {
+      "main": [
+        [
+          {
+            "node": "Rank & Filter Mapped URLs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rank & Filter Mapped URLs": {
+      "main": [
+        [
+          {
+            "node": "Has Candidate URLs?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Candidate URLs?": {
+      "main": [
+        [
+          {
+            "node": "RAG Crawler AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Empty Map",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "RAG Crawler AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crawl Session Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "RAG Crawler AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured RAG Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "RAG Crawler AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: Read Page Markdown": {
+      "ai_tool": [
+        [
+          {
+            "node": "RAG Crawler AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: Crawl Subpages": {
+      "ai_tool": [
+        [
+          {
+            "node": "RAG Crawler AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: Live Web Search": {
+      "ai_tool": [
+        [
+          {
+            "node": "RAG Crawler AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RAG Crawler AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Validate & Enrich RAG Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & Enrich RAG Digest": {
+      "main": [
+        [
+          {
+            "node": "Route by Change Severity",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Flatten Chunks for Ledger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Change Severity": {
+      "main": [
+        [
+          {
+            "node": "Format Change Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Routine Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Change Alert": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Change Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Routine Digest": {
+      "main": [
+        [
+          {
+            "node": "Send Routine Email Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flatten Chunks for Ledger": {
+      "main": [
+        [
+          {
+            "node": "Append Chunks to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

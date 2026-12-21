@@ -64,6 +64,7 @@ Import directly in n8n via **Workflow -> Import from File**:
 13. [`13-douyin-weibo-china-trend-radar-digest.json`](./templates/13-douyin-weibo-china-trend-radar-digest.json) — Douyin + Weibo China real-time trend radar -> English commercial Slack digest ([Douyin API](https://everyinfra.com/en/douyin-api?ref=d1-n8n-cn-b1))
 14. [`14-reddit-x-buyer-intent-signal-crm.json`](./templates/14-reddit-x-buyer-intent-signal-crm.json) — Reddit live discussions (`reddit/search`) + X live discussions -> technical reply brief ([Reddit API](https://everyinfra.com/en/reddit-api?ref=d1-n8n-intent-b1))
 15. [`15-xiaohongshu-competitor-voc-ai-agent.json`](./templates/15-xiaohongshu-competitor-voc-ai-agent.json) — **33-Node Multi-Tool Brand VoC AI Agent** (`@n8n/n8n-nodes-langchain.agent` + OpenAI + Memory + Structured Output Parser + 3 live HTTP tools `xiaohongshu/comments`, `xiaohongshu/profile`, `reddit/search` + Slack/Email/Sheets routing) ([Xiaohongshu API](https://everyinfra.com/en/xiaohongshu-api?ref=d1-xhs-wf-b1))
+16. [`16-firecrawl-410-migration-rag-crawler-ai-agent.json`](./templates/16-firecrawl-410-migration-rag-crawler-ai-agent.json) — **33-Node Firecrawl v1 HTTP 410 Replacement & RAG Crawler AI Agent** (`map` + `read` + `crawl` + `web` at `$0.69/1K`, structured RAG chunks -> Slack / Email / Google Sheets Index Ledger) ([Docs](https://everyinfra.com/en/docs?ref=d1-fc410-n8n-b1))
 
 ## Links
 
