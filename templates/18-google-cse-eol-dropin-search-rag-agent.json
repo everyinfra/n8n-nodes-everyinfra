@@ -1,0 +1,872 @@
+{
+  "name": "Replace Google Custom Search JSON API (Jan 1 EOL) with EveryInfra Search, OpenAI, Sheets, Gmail and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Google Custom Search JSON API (Jan 1, 2027 EOL) Drop-In Migration Pipeline\n\n### Who is this for?\nEngineering, SEO, and AI teams migrating existing workflows off Google Custom Search JSON API before the Jan 1, 2027 sunset — replacing `customsearch/v1` with EveryInfra's live `web`, `news`, and `read` search endpoints (`$0.69/1K` pay-as-you-go USD with per-key spend caps & RPM limits; no programmable search engine CX ID required).\n\n### How it works\n1. **Webhook / Schedule Trigger & Ledger Read**: Accepts legacy Google CSE query payloads (`q`, `num`, `dateRestrict`) or runs on a schedule, reading previously processed query hashes from Google Sheets.\n2. **Drop-In Search & Markdown Enrichment**: Calls `POST https://api.everyinfra.com/api/v1/search` (`web` + `news`), normalizes results into a Google CSE-compatible `{ items: [{ title, link, snippet, displayLink }] }` schema, and reads top result Markdown.\n3. **AI Synthesis & 3-Tier Alert Routing**: Summarizes key findings via OpenAI with `continueErrorOutput`, upserts results to Google Sheets, creates a Gmail brief draft for urgent findings, and posts a Slack digest.\n4. **Global Error Recovery**: An `Error Trigger` captures unhandled runtime failures and notifies Slack.\n\n### Setup\n1. Create a Header Auth credential (`Authorization: Bearer YOUR_EVERYINFRA_KEY`) — docs: https://everyinfra.com/en/docs?ref=d1-gcse-eol-b1\n2. Connect OpenAI, Google Sheets, Gmail, and Slack credentials.\n3. Point your legacy CSE caller to this webhook URL or set default queries in **Set Migration Config**.",
+        "height": 752,
+        "width": 480,
+        "color": 4
+      },
+      "id": "st-0",
+      "name": "Sticky Note — Migration Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Legacy CSE Webhook / Schedule & Sheets State Read",
+        "height": 544,
+        "width": 640,
+        "color": 7
+      },
+      "id": "st-1",
+      "name": "Sticky Note — Zone 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. EveryInfra Live Web/News Search & CSE Schema Adapter",
+        "height": 544,
+        "width": 896,
+        "color": 7
+      },
+      "id": "st-2",
+      "name": "Sticky Note — Zone 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        576,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. OpenAI Synthesis (with Error Output) & 3-Tier Output",
+        "height": 608,
+        "width": 960,
+        "color": 7
+      },
+      "id": "st-3",
+      "name": "Sticky Note — Zone 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1520,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Global Error Trigger -> Ops Slack Alert",
+        "height": 224,
+        "width": 640,
+        "color": 3
+      },
+      "id": "st-4",
+      "name": "Sticky Note — Error Lane",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cse-dropin-search",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "n-wh",
+      "name": "Legacy CSE Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -64,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "n-sch",
+      "name": "Daily Scheduled Search Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -64,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "q",
+              "value": "={{ $json.body?.q || $json.query?.q || 'Google Custom Search JSON API migration alternatives' }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "num",
+              "value": "={{ Number($json.body?.num || $json.query?.num || 10) }}",
+              "type": "number"
+            },
+            {
+              "id": "a3",
+              "name": "sheet_id",
+              "value": "YOUR_GOOGLE_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "slack_channel",
+              "value": "#search-alerts",
+              "type": "string"
+            },
+            {
+              "id": "a5",
+              "name": "owner_email",
+              "value": "engineering@example.com",
+              "type": "string"
+            },
+            {
+              "id": "a6",
+              "name": "is_webhook",
+              "value": "={{ Boolean($json.headers) }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n-cfg",
+      "name": "Set Migration Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        160,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "SearchLedger",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "n-sread",
+      "name": "Read Seen Query Hashes (Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        368,
+        224
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $input.first().json;\nconst day = new Date().toISOString().slice(0, 10);\nconst key = `${cfg.q.toLowerCase().trim()}::${day}`;\nreturn [{ json: { ...cfg, query_key: key, run_date: day, idem: `cse-${Date.now().toString(36)}` } }];"
+      },
+      "id": "n-key",
+      "name": "Build Query Key & Idempotency",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.idem }}-web"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tool: 'web', params: { q: $json.q, num: Math.min(20, Math.max(1, $json.num || 10)) } }) }}",
+        "options": {
+          "timeout": 45000
+        }
+      },
+      "id": "n-web",
+      "name": "EveryInfra Web Search (CSE Drop-In)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        848,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_ME",
+          "name": "EveryInfra Bearer Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.idem }}-news"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tool: 'news', params: { q: $json.q, num: 5 } }) }}",
+        "options": {
+          "timeout": 45000
+        }
+      },
+      "id": "n-news",
+      "name": "EveryInfra Live News Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        848,
+        192
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_ME",
+          "name": "EveryInfra Bearer Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "n-merge",
+      "name": "Merge Web & News Feeds",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1072,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Build Query Key & Idempotency').first().json;\nconst seen = $('Read Seen Query Hashes (Sheets)').all().map(r => r.json.query_key).filter(Boolean);\nconst web = $('EveryInfra Web Search (CSE Drop-In)').first().json;\nconst news = $('EveryInfra Live News Search').first().json;\nconst raw = (web.data && web.data.results) || web.results || [];\nconst items = raw.map(r => {\n  const link = r.url || r.link || '';\n  let host = '';\n  try { host = new URL(link).hostname; } catch {}\n  return { kind: 'customsearch#result', title: r.title || '', link, displayLink: host, snippet: r.snippet || r.description || '' };\n});\nconst newsItems = (news.data && news.data.results) || news.results || [];\nconst isDup = !cfg.is_webhook && seen.includes(cfg.query_key);\nreturn [{ json: { ...cfg, is_duplicate: isDup, cse_response: { kind: 'customsearch#search', searchInformation: { totalResults: String(items.length) }, items }, news_count: newsItems.length, top_news: newsItems.slice(0, 5) } }];"
+      },
+      "id": "n-adapt",
+      "name": "Map to Legacy Google CSE JSON & Dedup",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c-dup",
+              "leftValue": "={{ $json.is_duplicate }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "n-if",
+      "name": "Process New Run or Webhook?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1392,
+        96
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "n-noop",
+      "name": "Skip Already-Logged Scheduled Query",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1392,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.cse_response }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "n-wh-resp",
+      "name": "Return Google CSE-Compatible JSON",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1600,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "text",
+        "operation": "message",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Summarize the top search and news results for query '{{ $json.q }}'. Classify urgency as 'high', 'medium', or 'low' in strict JSON {\"urgency\":\"...\",\"summary\":\"...\",\"action_item\":\"...\"}.\n\nWeb items: {{ JSON.stringify($json.cse_response.items.slice(0, 6)) }}\nNews items: {{ JSON.stringify($json.top_news) }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {}
+      },
+      "id": "n-ai",
+      "name": "Synthesize Search & News Digest (OpenAI)",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        1600,
+        128
+      ],
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_ME",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const base = $('Map to Legacy Google CSE JSON & Dedup').first().json;\nconst raw = $input.first().json.message?.content || $input.first().json;\nconst parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;\nconst urgency = ['high', 'medium', 'low'].includes(parsed.urgency) ? parsed.urgency : 'low';\nreturn [{ json: { query_key: base.query_key, run_date: base.run_date, query: base.q, result_count: base.cse_response.items.length, news_count: base.news_count, urgency, summary: parsed.summary || '', action_item: parsed.action_item || '', slack_channel: base.slack_channel, owner_email: base.owner_email, sheet_id: base.sheet_id } }];"
+      },
+      "id": "n-parse",
+      "name": "Normalize AI Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1824,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "high",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.urgency }}",
+                    "rightValue": "high",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "medium",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.urgency }}",
+                    "rightValue": "medium",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "low",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.urgency }}",
+                    "rightValue": "low",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n-sw",
+      "name": "Route by Digest Urgency",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2016,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "=[Urgent Search Alert] {{ $json.query }}",
+        "emailType": "text",
+        "message": "=Query: {{ $json.query }}\nSummary: {{ $json.summary }}\nAction: {{ $json.action_item }}",
+        "options": {
+          "sendTo": "={{ $json.owner_email }}"
+        }
+      },
+      "id": "n-gmail",
+      "name": "Draft Urgent Brief in Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2240,
+        -16
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "SearchLedger",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "query_key"
+          ]
+        },
+        "options": {}
+      },
+      "id": "n-supsert",
+      "name": "Upsert Search Ledger (Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2240,
+        144
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $json.slack_channel }}",
+          "mode": "name"
+        },
+        "text": "=:mag: *CSE Drop-In Search Digest* (`{{ $json.urgency }}`) — *{{ $json.query }}* ({{ $json.result_count }} web, {{ $json.news_count }} news)\n{{ $json.summary }}",
+        "otherOptions": {}
+      },
+      "id": "n-slack",
+      "name": "Post Search Digest to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2432,
+        144
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $('Set Migration Config').first().json.slack_channel }}",
+          "mode": "name"
+        },
+        "text": "=:warning: OpenAI synthesis failed on query `{{ $('Set Migration Config').first().json.q }}`",
+        "otherOptions": {}
+      },
+      "id": "n-ai-err",
+      "name": "Alert AI Error to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1824,
+        272
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "n-err",
+      "name": "Workflow Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#search-alerts",
+          "mode": "name"
+        },
+        "text": "=:x: *CSE Migration Workflow Failed* — Node: `{{ $json.execution?.lastNodeExecuted || 'unknown' }}`",
+        "otherOptions": {}
+      },
+      "id": "n-err-sl",
+      "name": "Post Workflow Failure to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        512
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Legacy CSE Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Migration Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Scheduled Search Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Migration Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Migration Config": {
+      "main": [
+        [
+          {
+            "node": "Build Query Key & Idempotency",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Seen Query Hashes (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Query Key & Idempotency": {
+      "main": [
+        [
+          {
+            "node": "EveryInfra Web Search (CSE Drop-In)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EveryInfra Live News Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra Web Search (CSE Drop-In)": {
+      "main": [
+        [
+          {
+            "node": "Merge Web & News Feeds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra Live News Search": {
+      "main": [
+        [
+          {
+            "node": "Merge Web & News Feeds",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Web & News Feeds": {
+      "main": [
+        [
+          {
+            "node": "Map to Legacy Google CSE JSON & Dedup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map to Legacy Google CSE JSON & Dedup": {
+      "main": [
+        [
+          {
+            "node": "Process New Run or Webhook?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process New Run or Webhook?": {
+      "main": [
+        [
+          {
+            "node": "Return Google CSE-Compatible JSON",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Synthesize Search & News Digest (OpenAI)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip Already-Logged Scheduled Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Synthesize Search & News Digest (OpenAI)": {
+      "main": [
+        [
+          {
+            "node": "Normalize AI Digest",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert AI Error to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize AI Digest": {
+      "main": [
+        [
+          {
+            "node": "Route by Digest Urgency",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Digest Urgency": {
+      "main": [
+        [
+          {
+            "node": "Draft Urgent Brief in Gmail",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upsert Search Ledger (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upsert Search Ledger (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upsert Search Ledger (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Search Ledger (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Post Search Digest to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Post Workflow Failure to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
