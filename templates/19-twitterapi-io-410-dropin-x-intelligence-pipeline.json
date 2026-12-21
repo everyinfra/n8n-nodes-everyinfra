@@ -1,0 +1,872 @@
+{
+  "name": "Replace TwitterAPI.io (HTTP 410) with EveryInfra X API, OpenAI, Sheets, Gmail and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## TwitterAPI.io (HTTP 410) Drop-In Migration & X Intelligence Pipeline\n\n### Who is this for?\nGrowth, developer-relations, and trading/research teams migrating production X (Twitter) workflows after TwitterAPI.io permanently returned `HTTP 410` on Dec 19, 2026 — switching to EveryInfra's 31 live cookie-free `twitter` endpoints (`$0.56–$0.79/1K`, pay-as-you-go USD with per-key spend caps & RPM limits, zero monthly fee).\n\n### How it works\n1. **Legacy Webhook / Daily Trigger & Ledger Read**: Accepts legacy `TwitterAPI.io` query params (`query`/`keyword`, `userName`/`username`) or runs daily, reading previously processed tweet IDs from Google Sheets.\n2. **Parallel X Search & Account Feed**: Calls `POST https://api.everyinfra.com/api/v1/social` (`twitter/search` at `$0.79/1K` + `twitter/user_posts` at `$0.56/1K`) with `Idempotency-Key` headers and adapts output to legacy `{ status: 'success', tweets: [...] }` JSON.\n3. **OpenAI Signal Triage (with Error Output) & 3-Tier Routing**: Classifies breaking competitor/brand mentions (`critical`, `watch`, `noise`), upserts Google Sheets, drafts a Gmail response brief for critical items, and posts a Slack digest.\n4. **Global Error Recovery**: `Error Trigger` captures unhandled failures and alerts Slack.\n\n### Setup\n1. Create a Header Auth credential (`Authorization: Bearer YOUR_EVERYINFRA_KEY`) — docs: https://everyinfra.com/en/twitter-api?ref=d1-tw410-n8n-b1\n2. Connect OpenAI, Google Sheets, Gmail, and Slack credentials.\n3. Point legacy `twitterapi.io` callers to this webhook or set default keyword & account handle in **Set X Migration Config**.",
+        "height": 752,
+        "width": 480,
+        "color": 4
+      },
+      "id": "st-0",
+      "name": "Sticky Note — TwitterAPI.io 410 Migration Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Legacy TwitterAPI.io Webhook / Schedule & Sheets State Read",
+        "height": 544,
+        "width": 640,
+        "color": 7
+      },
+      "id": "st-1",
+      "name": "Sticky Note — Zone 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. EveryInfra Twitter Search + User Posts & Legacy Schema Adapter",
+        "height": 544,
+        "width": 896,
+        "color": 7
+      },
+      "id": "st-2",
+      "name": "Sticky Note — Zone 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        576,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. OpenAI Signal Triage (with Error Branch) & 3-Tier Output",
+        "height": 608,
+        "width": 960,
+        "color": 7
+      },
+      "id": "st-3",
+      "name": "Sticky Note — Zone 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1520,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Global Error Trigger -> Ops Slack Alert",
+        "height": 224,
+        "width": 640,
+        "color": 3
+      },
+      "id": "st-4",
+      "name": "Sticky Note — Error Lane",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "twitterapi-410-dropin",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "n-wh",
+      "name": "Legacy TwitterAPI.io Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -64,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "n-sch",
+      "name": "Daily X Monitor Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -64,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "keyword",
+              "value": "={{ $json.body?.query || $json.body?.keyword || $json.query?.query || 'TwitterAPI.io alternative OR X scraper API' }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "username",
+              "value": "={{ ($json.body?.userName || $json.body?.username || 'n8n_io').replace(/^@/, '') }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "sheet_id",
+              "value": "YOUR_GOOGLE_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "slack_channel",
+              "value": "#x-intelligence",
+              "type": "string"
+            },
+            {
+              "id": "a5",
+              "name": "owner_email",
+              "value": "growth@example.com",
+              "type": "string"
+            },
+            {
+              "id": "a6",
+              "name": "is_webhook",
+              "value": "={{ Boolean($json.headers) }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n-cfg",
+      "name": "Set X Migration Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        160,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "XSignalLedger",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "n-sread",
+      "name": "Read Seen Tweet Keys (Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        368,
+        224
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $input.first().json;\nconst day = new Date().toISOString().slice(0, 10);\nconst runKey = `${cfg.keyword.toLowerCase().trim()}::${cfg.username.toLowerCase()}::${day}`;\nreturn [{ json: { ...cfg, run_key: runKey, run_date: day, idem: `tw410-${Date.now().toString(36)}` } }];"
+      },
+      "id": "n-key",
+      "name": "Build Run Key & Idempotency",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.idem }}-search"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: 'twitter', action: 'search', params: { keyword: $json.keyword } }) }}",
+        "options": {
+          "timeout": 45000
+        }
+      },
+      "id": "n-search",
+      "name": "EveryInfra Twitter Search ($0.79/1K)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        848,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_ME",
+          "name": "EveryInfra Bearer Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.idem }}-posts"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: 'twitter', action: 'user_posts', params: { username: $json.username } }) }}",
+        "options": {
+          "timeout": 45000
+        }
+      },
+      "id": "n-posts",
+      "name": "EveryInfra Twitter User Posts ($0.56/1K)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        848,
+        192
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_ME",
+          "name": "EveryInfra Bearer Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "n-merge",
+      "name": "Merge Search & Timeline Feeds",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1072,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Build Run Key & Idempotency').first().json;\nconst seen = new Set($('Read Seen Tweet Keys (Sheets)').all().map(r => String(r.json.run_key || '')).filter(Boolean));\nconst sRes = $('EveryInfra Twitter Search ($0.79/1K)').first().json;\nconst pRes = $('EveryInfra Twitter User Posts ($0.56/1K)').first().json;\nconst extract = (o) => (o?.data?.results || o?.data?.tweets || o?.results || o?.tweets || []);\nconst raw = [...extract(sRes), ...extract(pRes)];\nconst uniq = [];\nconst seenIds = new Set();\nfor (const t of raw) {\n  const id = String(t.id || t.tweet_id || t.url || JSON.stringify(t).slice(0, 64));\n  if (seenIds.has(id)) continue;\n  seenIds.add(id);\n  uniq.push({ id, url: t.url || (t.id ? `https://x.com/i/status/${t.id}` : ''), text: t.text || t.full_text || t.content || '', author: t.author?.username || t.username || '', likeCount: t.like_count ?? t.likes ?? 0, retweetCount: t.retweet_count ?? t.retweets ?? 0, createdAt: t.created_at || t.posted_at || '' });\n}\nconst isDup = !cfg.is_webhook && seen.has(cfg.run_key);\nreturn [{ json: { ...cfg, is_duplicate: isDup, tweet_count: uniq.length, legacy_response: { status: 'success', provider: 'EveryInfra', tweets: uniq.slice(0, 25) } } }];"
+      },
+      "id": "n-adapt",
+      "name": "Adapt to Legacy TwitterAPI.io JSON & Dedup",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c-dup",
+              "leftValue": "={{ $json.is_duplicate }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "n-if",
+      "name": "Process New Run or Webhook?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1392,
+        96
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "n-noop",
+      "name": "Skip Duplicate Scheduled Run",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1392,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.legacy_response }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "n-wh-resp",
+      "name": "Return Legacy TwitterAPI.io JSON",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1600,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "text",
+        "operation": "message",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Analyze these {{ $json.tweet_count }} X (Twitter) posts for keyword '{{ $json.keyword }}' and account '@{{ $json.username }}'. Return strict JSON {\"severity\":\"critical|watch|noise\",\"summary\":\"...\",\"recommended_reply\":\"...\"}.\n\nTweets: {{ JSON.stringify($json.legacy_response.tweets.slice(0, 10)) }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {}
+      },
+      "id": "n-ai",
+      "name": "Triage X Signals (OpenAI)",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        1600,
+        128
+      ],
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_ME",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const base = $('Adapt to Legacy TwitterAPI.io JSON & Dedup').first().json;\nconst raw = $input.first().json.message?.content || $input.first().json;\nconst parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;\nconst severity = ['critical', 'watch', 'noise'].includes(parsed.severity) ? parsed.severity : 'watch';\nreturn [{ json: { run_key: base.run_key, run_date: base.run_date, keyword: base.keyword, username: base.username, tweet_count: base.tweet_count, severity, summary: parsed.summary || '', recommended_reply: parsed.recommended_reply || '', slack_channel: base.slack_channel, owner_email: base.owner_email, sheet_id: base.sheet_id } }];"
+      },
+      "id": "n-parse",
+      "name": "Normalize Triage Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1824,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "critical",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.severity }}",
+                    "rightValue": "critical",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "watch",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.severity }}",
+                    "rightValue": "watch",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "noise",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.severity }}",
+                    "rightValue": "noise",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n-sw",
+      "name": "Route by Signal Severity",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2016,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "=[X Signal Alert] {{ $json.keyword }}",
+        "emailType": "text",
+        "message": "=Keyword: {{ $json.keyword }}\nTweets analyzed: {{ $json.tweet_count }}\nSummary: {{ $json.summary }}\nSuggested follow-up: {{ $json.recommended_reply }}",
+        "options": {
+          "sendTo": "={{ $json.owner_email }}"
+        }
+      },
+      "id": "n-gmail",
+      "name": "Draft Critical X Brief in Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2240,
+        -16
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "XSignalLedger",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "run_key"
+          ]
+        },
+        "options": {}
+      },
+      "id": "n-supsert",
+      "name": "Upsert X Signal Ledger (Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2240,
+        144
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $json.slack_channel }}",
+          "mode": "name"
+        },
+        "text": "=:bird: *X Intelligence Digest* (`{{ $json.severity }}`) — *{{ $json.keyword }}* ({{ $json.tweet_count }} tweets)\n{{ $json.summary }}",
+        "otherOptions": {}
+      },
+      "id": "n-slack",
+      "name": "Post X Digest to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2432,
+        144
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $('Set X Migration Config').first().json.slack_channel }}",
+          "mode": "name"
+        },
+        "text": "=:warning: OpenAI X triage failed for `{{ $('Set X Migration Config').first().json.keyword }}`",
+        "otherOptions": {}
+      },
+      "id": "n-ai-err",
+      "name": "Alert AI Triage Error to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1824,
+        272
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "n-err",
+      "name": "Workflow Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#x-intelligence",
+          "mode": "name"
+        },
+        "text": "=:x: *TwitterAPI.io 410 Migration Workflow Failed* — Node: `{{ $json.execution?.lastNodeExecuted || 'unknown' }}`",
+        "otherOptions": {}
+      },
+      "id": "n-err-sl",
+      "name": "Post Workflow Failure to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        512
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Legacy TwitterAPI.io Webhook": {
+      "main": [
+        [
+          {
+            "node": "Set X Migration Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily X Monitor Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set X Migration Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set X Migration Config": {
+      "main": [
+        [
+          {
+            "node": "Build Run Key & Idempotency",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Seen Tweet Keys (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Run Key & Idempotency": {
+      "main": [
+        [
+          {
+            "node": "EveryInfra Twitter Search ($0.79/1K)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EveryInfra Twitter User Posts ($0.56/1K)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra Twitter Search ($0.79/1K)": {
+      "main": [
+        [
+          {
+            "node": "Merge Search & Timeline Feeds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra Twitter User Posts ($0.56/1K)": {
+      "main": [
+        [
+          {
+            "node": "Merge Search & Timeline Feeds",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Search & Timeline Feeds": {
+      "main": [
+        [
+          {
+            "node": "Adapt to Legacy TwitterAPI.io JSON & Dedup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adapt to Legacy TwitterAPI.io JSON & Dedup": {
+      "main": [
+        [
+          {
+            "node": "Process New Run or Webhook?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process New Run or Webhook?": {
+      "main": [
+        [
+          {
+            "node": "Return Legacy TwitterAPI.io JSON",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Triage X Signals (OpenAI)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip Duplicate Scheduled Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Triage X Signals (OpenAI)": {
+      "main": [
+        [
+          {
+            "node": "Normalize Triage Output",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert AI Triage Error to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Triage Output": {
+      "main": [
+        [
+          {
+            "node": "Route by Signal Severity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Signal Severity": {
+      "main": [
+        [
+          {
+            "node": "Draft Critical X Brief in Gmail",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upsert X Signal Ledger (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upsert X Signal Ledger (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upsert X Signal Ledger (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert X Signal Ledger (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Post X Digest to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Post Workflow Failure to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
