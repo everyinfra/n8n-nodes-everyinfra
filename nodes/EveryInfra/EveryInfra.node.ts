@@ -12,7 +12,7 @@ import type {
 import { NodeApiError, NodeConnectionTypes, NodeOperationError, sleep } from 'n8n-workflow';
 
 const BASE_URL = 'https://api.everyinfra.com';
-const USER_AGENT = 'n8n-nodes-everyinfra/0.2.1';
+const USER_AGENT = 'n8n-nodes-everyinfra/0.2.3';
 const RETRYABLE_STATUS_CODES = new Set([429, 502, 503, 504]);
 const RETRY_DELAYS_MS = [2000, 5000, 12000];
 const TERMINAL_JOB_STATUSES = new Set([
@@ -30,7 +30,7 @@ interface PresetSpec {
 	description: string;
 	platform: string;
 	action: string;
-	inputKind: 'keyword' | 'url' | 'urls' | 'product_id' | 'product_ids' | 'username' | 'category' | 'prompts';
+	inputKind: 'keyword' | 'url' | 'urls' | 'product_id' | 'product_ids' | 'shop_id' | 'username' | 'category' | 'prompts';
 	defaultAsync?: boolean;
 }
 
@@ -110,14 +110,6 @@ const QUICK_PRESETS: PresetSpec[] = [
 		defaultAsync: true,
 	},
 	{
-		id: 'pinduoduo_product_detail',
-		name: 'Pinduoduo — Get Product Detail',
-		description: 'Fetch Pinduoduo (拼多多) SKU specs, group-buy price and sales volume ($5.56/1K sync)',
-		platform: 'pinduoduo',
-		action: 'product_detail',
-		inputKind: 'product_id',
-	},
-	{
 		id: 'pinduoduo_reviews',
 		name: 'Pinduoduo — Get Product Reviews',
 		description: 'Fetch Pinduoduo (拼多多) buyer reviews by product_id ($16.67/1K sync)',
@@ -132,6 +124,14 @@ const QUICK_PRESETS: PresetSpec[] = [
 		platform: 'pinduoduo',
 		action: 'search',
 		inputKind: 'keyword',
+	},
+	{
+		id: 'pinduoduo_shop_products',
+		name: 'Pinduoduo — Get Shop Products',
+		description: 'Fetch Pinduoduo (拼多多) store product listings by shop_id ($6.00/1K sync)',
+		platform: 'pinduoduo',
+		action: 'shop_products',
+		inputKind: 'shop_id',
 	},
 	{
 		id: 'pinduoduo_subsidy_check',
@@ -537,6 +537,8 @@ function buildRequest(
 				.split(/[\n,]+/)
 				.map((line) => line.trim())
 				.filter(Boolean);
+		} else if (preset.inputKind === 'shop_id') {
+			params.shop_id = context.getNodeParameter('presetShopId', itemIndex) as string;
 		} else if (preset.inputKind === 'username') {
 			params.username = context.getNodeParameter('presetUsername', itemIndex) as string;
 		} else if (preset.inputKind === 'category') {
@@ -626,11 +628,27 @@ function buildRequest(
 	}
 
 	if (resource === 'search') {
+		const tool = context.getNodeParameter('tool', itemIndex) as string;
+		const mergedParams: IDataObject = parseJsonParameter(context, 'searchParams', itemIndex);
+		const urlTools = new Set(['read', 'map', 'crawl', 'lens', 'similar']);
+		if (urlTools.has(tool)) {
+			const targetUrl = String(context.getNodeParameter('searchUrl', itemIndex, '') ?? '').trim();
+			if (targetUrl && !mergedParams.url) mergedParams.url = targetUrl;
+		} else if (tool === 'harvest') {
+			const target = String(context.getNodeParameter('searchTarget', itemIndex, '') ?? '').trim();
+			if (target && !mergedParams.target) mergedParams.target = target;
+		} else {
+			const q = String(context.getNodeParameter('searchQuery', itemIndex, '') ?? '').trim();
+			if (q && !mergedParams.q) mergedParams.q = q;
+		}
+		const num = Number(context.getNodeParameter('searchNum', itemIndex, 0) ?? 0);
+		if (num > 0 && mergedParams.num === undefined) mergedParams.num = num;
+
 		options.method = 'POST';
 		options.url = '/api/v1/search';
 		options.body = {
-			tool: context.getNodeParameter('tool', itemIndex) as string,
-			params: parseJsonParameter(context, 'searchParams', itemIndex),
+			tool,
+			params: mergedParams,
 		};
 		return { options, shouldAutoPoll: executionMode !== 'sync' };
 	}
@@ -652,9 +670,25 @@ const URL_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'url').map((p) =
 const URLS_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'urls').map((p) => p.id);
 const PRODUCT_ID_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'product_id').map((p) => p.id);
 const PRODUCT_IDS_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'product_ids').map((p) => p.id);
+const SHOP_ID_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'shop_id').map((p) => p.id);
 const USERNAME_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'username').map((p) => p.id);
 const CATEGORY_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'category').map((p) => p.id);
 const PROMPT_PRESETS = QUICK_PRESETS.filter((p) => p.inputKind === 'prompts').map((p) => p.id);
+
+const SEARCH_URL_TOOL_VALUES = ['crawl', 'lens', 'map', 'read', 'similar'];
+const SEARCH_QUERY_TOOL_VALUES = [
+	'crosscheck',
+	'deep',
+	'forum',
+	'media',
+	'news',
+	'places',
+	'scholar',
+	'semantic',
+	'shopping',
+	'suggest',
+	'web',
+];
 
 export class EveryInfra implements INodeType {
 	description: INodeTypeDescription = {
@@ -665,7 +699,7 @@ export class EveryInfra implements INodeType {
 		version: 1,
 		subtitle: '={{$parameter["resource"] + ": " + $parameter["operation"]}}',
 		description:
-			'Structured public data from 121 platforms (873 APIs), platform-native video transcripts, and 17 web search tools behind one API key. Supports AI Agent tool usage.',
+			'Use when your workflow or AI Agent needs structured public data from 127 platforms (1,080 APIs), 9 platform-native video transcripts, or 17 live web search & Markdown crawl tools behind one API key.',
 		defaults: {
 			name: 'EveryInfra',
 		},
@@ -688,28 +722,28 @@ export class EveryInfra implements INodeType {
 					{
 						name: 'Account',
 						value: 'account',
-						description: 'Inspect account balance, rate limit and recent 24-hour usage',
+						description: 'Use to inspect USD balance, rate limit and recent 24-hour usage',
 					},
 					{
-						name: 'Data (All 121 Platforms)',
+						name: 'Data (All 127 Platforms)',
 						value: 'data',
-						description: 'Call any of 873 structured data APIs across 121 platforms with live catalog discovery',
+						description: 'Use when calling any of 1,080 structured data APIs across 127 platforms with live catalog discovery',
 					},
 					{
 						name: 'Quick Platform Preset (Zero-JSON)',
 						value: 'preset',
-						description: 'Ready-to-use forms for Top 15 high-demand social, e-commerce, B2B and AI search platforms',
+						description: 'Use for zero-JSON forms across Top 15 high-demand social, e-commerce, B2B and AI search platforms',
 					},
 					{
 						name: 'Video Transcript (By Platform)',
 						value: 'transcript',
 						description:
-							'Platform-native video transcripts & subtitles for YouTube, TikTok, Douyin, Bilibili, X, Reddit, Facebook, LinkedIn and Youku',
+							'Use when extracting platform-native video transcripts or subtitles for YouTube, TikTok, Douyin, Bilibili, X, Reddit, Facebook, LinkedIn or Youku',
 					},
 					{
-						name: 'Web Search (17 Tools)',
+						name: 'Web Search & Markdown Crawl (17 Tools)',
 						value: 'search',
-						description: 'Run web, news, scholar, forum, shopping, places, semantic, read, map, crawl or crosscheck search',
+						description: 'Use for live web search, news, scholar, forum, shopping, places, URL-to-Markdown read, site map/crawl or crosscheck',
 					},
 				],
 				default: 'preset',
@@ -752,7 +786,7 @@ export class EveryInfra implements INodeType {
 					{
 						name: 'Call Capability',
 						value: 'call',
-						description: 'Call any of 944 platform capabilities across 126 platforms',
+						description: 'Call any of 1,080 platform capabilities across 127 platforms',
 						action: 'Call a data capability',
 					},
 					{
@@ -824,8 +858,18 @@ export class EveryInfra implements INodeType {
 				required: true,
 				default: '',
 				placeholder: '684521903412',
-				description: 'Platform product ID for product detail or review lookup',
+				description: 'Platform product ID for review lookup',
 				displayOptions: { show: { resource: ['preset'], operation: PRODUCT_ID_PRESETS } },
+			},
+			{
+				displayName: 'Shop ID',
+				name: 'presetShopId',
+				type: 'string',
+				required: true,
+				default: '',
+				placeholder: '204819203',
+				description: 'Platform shop ID for store product listings',
+				displayOptions: { show: { resource: ['preset'], operation: SHOP_ID_PRESETS } },
 			},
 			{
 				displayName: 'Product IDs (One Per Line or Comma-Separated)',
@@ -990,7 +1034,7 @@ export class EveryInfra implements INodeType {
 				required: true,
 				default: '',
 				description:
-					'Choose from the live catalog of 121 platforms, or select Custom Platform ID to enter one manually. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+					'Choose from the live catalog of 127 platforms, or select Custom Platform ID to enter one manually. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
 				displayOptions: { show: { resource: ['data'], operation: ['call'] } },
 			},
 			{
@@ -1033,10 +1077,10 @@ export class EveryInfra implements INodeType {
 				default: '',
 				placeholder: 'tiktok',
 				description:
-					'Leave empty to list all 121 platforms; set a platform ID to inspect its actions, parameters and USD prices',
+					'Leave empty to list all 127 platforms; set a platform ID to inspect its actions, parameters and USD prices',
 				displayOptions: { show: { resource: ['data'], operation: ['catalog'] } },
 			},
-			// --- Search inputs ---
+			// --- Search inputs (flat zero-JSON fields + optional extra JSON) ---
 			{
 				displayName: 'Tool',
 				name: 'tool',
@@ -1046,12 +1090,46 @@ export class EveryInfra implements INodeType {
 				displayOptions: { show: { resource: ['search'] } },
 			},
 			{
-				displayName: 'Parameters (JSON)',
+				displayName: 'Query',
+				name: 'searchQuery',
+				type: 'string',
+				default: '',
+				placeholder: 'best web scraping API',
+				description: 'Flat search query string (maps to q for web, deep, news, forum, scholar, shopping, places, semantic, media, suggest, or crosscheck)',
+				displayOptions: { show: { resource: ['search'], tool: SEARCH_QUERY_TOOL_VALUES } },
+			},
+			{
+				displayName: 'Target URL',
+				name: 'searchUrl',
+				type: 'string',
+				default: '',
+				placeholder: 'https://everyinfra.com/en/docs',
+				description: 'Flat target webpage or site URL (maps to URL for read, map, crawl, lens, or similar)',
+				displayOptions: { show: { resource: ['search'], tool: SEARCH_URL_TOOL_VALUES } },
+			},
+			{
+				displayName: 'Target',
+				name: 'searchTarget',
+				type: 'string',
+				default: '',
+				placeholder: 'https://example.com',
+				description: 'Flat target URL or domain for harvest',
+				displayOptions: { show: { resource: ['search'], tool: ['harvest'] } },
+			},
+			{
+				displayName: 'Result Limit',
+				name: 'searchNum',
+				type: 'number',
+				default: 10,
+				description: 'Optional max results or pages to return (maps to num)',
+				displayOptions: { show: { resource: ['search'] } },
+			},
+			{
+				displayName: 'Extra Parameters (JSON)',
 				name: 'searchParams',
 				type: 'json',
-				required: true,
-				default: '{\n  "q": "best web scraping API",\n  "num": 10\n}',
-				description: 'Parameters for the selected search tool, for example q, URL or num',
+				default: '{}',
+				description: 'Optional extra JSON parameters merged with the flat fields above (backward compatible with custom search payloads)',
 				displayOptions: { show: { resource: ['search'] } },
 			},
 			// --- Reliability, Async Polling & Overnight Backoff ---

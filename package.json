@@ -1,9 +1,9 @@
 {
   "name": "n8n-nodes-everyinfra",
-  "version": "0.2.2",
-  "description": "Official n8n node & AI Agent tool for EveryInfra: structured public data from 126 platforms (944 APIs incl. Xiaohongshu & Pinduoduo sync suites), platform-native video transcripts, and 17 web search tools behind one API key.",
+  "version": "0.2.3",
+  "description": "Official n8n node & AI Agent tool for EveryInfra: flat zero-JSON structured public data from 127 platforms (1,080 APIs incl. Xiaohongshu & Pinduoduo sync suites), 9 platform-native video transcripts, and 17 web search & Markdown crawl tools behind one API key.",
   "license": "MIT",
-  "homepage": "https://everyinfra.com/en/docs?ref=d1-n8n-pkg-b1",
+  "homepage": "https://everyinfra.com/en/docs?ref=d1-r1-sdk-b1",
   "keywords": [
     "n8n-community-node-package",
     "n8n",
