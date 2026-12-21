@@ -1,0 +1,98 @@
+{
+  "name": "EveryInfra Drop-In Replacement for TwitterAPI.io (HTTP 410)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "gateway:CustomWebHook",
+      "version": 1,
+      "parameters": {
+        "hook": "REPLACE_WITH_YOUR_MAKE_WEBHOOK_ID",
+        "maxResults": 1
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        },
+        "expect": [
+          {
+            "name": "query",
+            "type": "text",
+            "label": "Search Query / Keyword"
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": true,
+        "useNewZLibDeCompress": true
+      },
+      "mapper": {
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "method": "post",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer YOUR_EVERYINFRA_API_KEY"
+          },
+          {
+            "name": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "name": "Idempotency-Key",
+            "value": "make-tw410-{{formatDate(now; \"YYYYMMDDHHmmss\")}}"
+          }
+        ],
+        "bodyType": "raw",
+        "contentType": "application/json",
+        "data": "{\"platform\":\"twitter\",\"action\":\"search\",\"params\":{\"keyword\":\"{{1.query}}\"}}",
+        "parseResponse": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "gateway:WebhookRespond",
+      "version": 1,
+      "mapper": {
+        "status": "200",
+        "body": "{\"status\":\"success\",\"provider\":\"EveryInfra\",\"docs\":\"https://everyinfra.com/en/twitter-api?ref=d1-tw410-make-b1\",\"tweets\":{{2.data.data.results}}}",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "instant": true,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "sequential": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}
