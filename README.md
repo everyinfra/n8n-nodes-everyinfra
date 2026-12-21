@@ -3,6 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/n8n-nodes-everyinfra?style=flat-square&color=EA4B71)](https://www.npmjs.com/package/n8n-nodes-everyinfra)
 [![Official Chrome Extension](https://img.shields.io/badge/Chrome_Extension-Page_Data_to_JSON_%26_MCP-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/gnmkblkcbedikacekhcbjklafgdifknk)
 [![Cloud CLI](https://img.shields.io/badge/Cloud_CLI-@everyinfra/cli-0F766E?style=flat-square)](https://github.com/everyinfra/everyinfra-cli)
+[![GitMCP Docs](https://img.shields.io/badge/GitMCP-Agent_Docs-111827?style=flat-square)](https://gitmcp.io/everyinfra/n8n-nodes-everyinfra)
 
 Official [EveryInfra](https://everyinfra.com/en/docs?ref=d1-n8n-readme-b1) community node & **AI Agent Tool** for [n8n](https://n8n.io).
 
