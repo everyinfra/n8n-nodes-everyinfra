@@ -7,7 +7,9 @@
 
 Official [EveryInfra](https://everyinfra.com/en/docs?ref=d1-n8n-readme-b1) community node & **AI Agent Tool** for [n8n](https://n8n.io).
 
-Collect structured public data from **156 platforms (1,595 APIs)**, extract **platform-native video transcripts**, and run **17 web search tools** behind one API key — pay-as-you-go USD starting at **$0.56 per 1,000 requests** with per-key USD spend caps and RPM limits.
+Collect structured public data from **156 platforms (1,595 APIs across 11 categories)**, extract **platform-native video transcripts**, and run **17 web search tools** behind one API key — pay-as-you-go USD starting at **$0.56 per 1,000 requests** with per-key USD spend caps and RPM limits.
+
+> **Fastest start (no sign-up)**: Buy a live Bearer API key from **$10 USD** with zero registration at **[everyinfra.com/en/prepaid](https://everyinfra.com/en/prepaid?ref=d1-payfirst-n8n-b1)** (or programmatically via `POST /api/v1/prepaid-keys` in **[everyinfra.com/auth.md](https://everyinfra.com/auth.md)**).
 
 ## Why EveryInfra in n8n
 
@@ -21,7 +23,7 @@ Collect structured public data from **156 platforms (1,595 APIs)**, extract **pl
 
 1. In n8n, open **Settings -> Community Nodes -> Install**.
 2. Enter `n8n-nodes-everyinfra` and confirm installation.
-3. Get an API key from [EveryInfra Console](https://everyinfra.com/app?ref=d1-n8n-cred-b1).
+3. Get an instant no-signup API key from **$10 USD** at [everyinfra.com/en/prepaid](https://everyinfra.com/en/prepaid?ref=d1-payfirst-n8n-b1) (or create one in the [EveryInfra Console](https://everyinfra.com/app?ref=d1-n8n-cred-b1&ui_locales=en)).
 4. In n8n, add an **EveryInfra API** credential and paste your key.
 
 > **Using n8n Cloud without Community Nodes?** Import any of our native HTTP Request templates or connect our hosted Remote MCP server (`https://everyinfra.com/mcp`, docs at [everyinfra.com/en/mcp-server](https://everyinfra.com/en/mcp-server?ref=d1-n8n-mcp-b1)).

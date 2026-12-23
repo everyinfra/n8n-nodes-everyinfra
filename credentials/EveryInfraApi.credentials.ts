@@ -22,7 +22,7 @@ export class EveryInfraApi implements ICredentialType {
 			type: 'string',
 			typeOptions: { password: true },
 			default: '',
-			description: 'Create an API key in the EveryInfra console at https://everyinfra.com/app?ref=d1-r1-sdk-b1',
+			description: 'Buy an instant no-signup API key ($10 USD+) at https://everyinfra.com/en/prepaid?ref=d1-payfirst-n8n-b1 or create one in the console at https://everyinfra.com/app?ref=d1-r1-sdk-b1&ui_locales=en',
 		},
 	];
 
