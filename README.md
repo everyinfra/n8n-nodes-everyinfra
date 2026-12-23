@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/everyinfra/n8n-nodes-everyinfra/main/assets/d1-n8n-nodes-everyinfra-banner-1280x640-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/everyinfra/n8n-nodes-everyinfra/main/assets/d1-n8n-nodes-everyinfra-banner-1280x640-light.png">
+    <img alt="n8n-nodes-everyinfra — Verified n8n Community Node & AI Agent Tool for 156 platforms (1,595 APIs) & 17 web search tools" src="https://raw.githubusercontent.com/everyinfra/n8n-nodes-everyinfra/main/assets/d1-n8n-nodes-everyinfra-banner-1280x640-light.png" width="100%">
+  </picture>
+</p>
+
 # n8n-nodes-everyinfra
 
 [![npm version](https://img.shields.io/npm/v/n8n-nodes-everyinfra?style=flat-square&color=EA4B71)](https://www.npmjs.com/package/n8n-nodes-everyinfra)
