@@ -12,7 +12,7 @@ import type {
 import { NodeApiError, NodeConnectionTypes, NodeOperationError, sleep } from 'n8n-workflow';
 
 const BASE_URL = 'https://api.everyinfra.com';
-const USER_AGENT = 'n8n-nodes-everyinfra/0.2.3';
+const USER_AGENT = 'n8n-nodes-everyinfra/0.2.4';
 const RETRYABLE_STATUS_CODES = new Set([429, 502, 503, 504]);
 const RETRY_DELAYS_MS = [2000, 5000, 12000];
 const TERMINAL_JOB_STATUSES = new Set([
@@ -622,27 +622,42 @@ function buildRequest(
 
 	if (resource === 'data' && operation === 'catalog') {
 		options.url = '/api/v1/social/catalog';
-		const platform = context.getNodeParameter('catalogPlatform', itemIndex, '') as string;
+		const catalogOptions = context.getNodeParameter('catalogOptions', itemIndex, {}) as IDataObject;
+		const platform = String(catalogOptions.platform ?? '').trim();
 		options.qs = platform ? { platform } : { compact: 1 };
 		return { options, shouldAutoPoll: false };
 	}
 
 	if (resource === 'search') {
 		const tool = context.getNodeParameter('tool', itemIndex) as string;
-		const mergedParams: IDataObject = parseJsonParameter(context, 'searchParams', itemIndex);
+		const additional = context.getNodeParameter(
+			'searchAdditionalFields',
+			itemIndex,
+			{},
+		) as IDataObject;
+		const mergedParams: IDataObject = {};
 		const urlTools = new Set(['read', 'map', 'crawl', 'lens', 'similar']);
 		if (urlTools.has(tool)) {
 			const targetUrl = String(context.getNodeParameter('searchUrl', itemIndex, '') ?? '').trim();
-			if (targetUrl && !mergedParams.url) mergedParams.url = targetUrl;
+			if (targetUrl) mergedParams.url = targetUrl;
 		} else if (tool === 'harvest') {
 			const target = String(context.getNodeParameter('searchTarget', itemIndex, '') ?? '').trim();
-			if (target && !mergedParams.target) mergedParams.target = target;
+			if (target) mergedParams.target = target;
 		} else {
 			const q = String(context.getNodeParameter('searchQuery', itemIndex, '') ?? '').trim();
-			if (q && !mergedParams.q) mergedParams.q = q;
+			if (q) mergedParams.q = q;
 		}
-		const num = Number(context.getNodeParameter('searchNum', itemIndex, 0) ?? 0);
-		if (num > 0 && mergedParams.num === undefined) mergedParams.num = num;
+		if (additional.num !== undefined && Number(additional.num) > 0) {
+			mergedParams.num = Number(additional.num);
+		}
+		if (additional.gl) mergedParams.gl = String(additional.gl).trim();
+		if (additional.hl) mergedParams.hl = String(additional.hl).trim();
+		if (additional.freshness) mergedParams.freshness = String(additional.freshness);
+		if (additional.depth) mergedParams.depth = String(additional.depth);
+		if (additional.site) mergedParams.site = String(additional.site).trim();
+		if (additional.instructions) {
+			mergedParams.instructions = String(additional.instructions).trim();
+		}
 
 		options.method = 'POST';
 		options.url = '/api/v1/search';
@@ -917,6 +932,7 @@ export class EveryInfra implements INodeType {
 				displayName: 'City',
 				name: 'presetCity',
 				type: 'string',
+				required: true,
 				default: 'Seattle',
 				placeholder: 'Seattle',
 				description: 'Target city for local business listings',
@@ -936,6 +952,7 @@ export class EveryInfra implements INodeType {
 				displayName: 'Country Code',
 				name: 'presetCountry',
 				type: 'string',
+				required: true,
 				default: 'us',
 				placeholder: 'us',
 				description: 'Two-letter ISO country code (for example us, gb, sg, jp)',
@@ -1071,20 +1088,30 @@ export class EveryInfra implements INodeType {
 				displayOptions: { show: { resource: ['data'], operation: ['call'] } },
 			},
 			{
-				displayName: 'Platform Filter',
-				name: 'catalogPlatform',
-				type: 'string',
-				default: '',
-				placeholder: 'tiktok',
-				description:
-					'Leave empty to list all 156 platforms; set a platform ID to inspect its actions, parameters and USD prices',
+				displayName: 'Additional Fields',
+				name: 'catalogOptions',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
 				displayOptions: { show: { resource: ['data'], operation: ['catalog'] } },
+				options: [
+					{
+						displayName: 'Platform Filter',
+						name: 'platform',
+						type: 'string',
+						default: '',
+						placeholder: 'tiktok',
+						description:
+							'Leave empty to list all 156 platforms; set a platform ID to inspect its actions, parameters and USD prices',
+					},
+				],
 			},
-			// --- Search inputs (flat zero-JSON fields + optional extra JSON) ---
+			// --- Search inputs (flat zero-JSON required fields + typed Additional Fields) ---
 			{
 				displayName: 'Tool',
 				name: 'tool',
 				type: 'options',
+				required: true,
 				options: SEARCH_TOOLS,
 				default: 'web',
 				displayOptions: { show: { resource: ['search'] } },
@@ -1093,44 +1120,111 @@ export class EveryInfra implements INodeType {
 				displayName: 'Query',
 				name: 'searchQuery',
 				type: 'string',
+				required: true,
 				default: '',
 				placeholder: 'best web scraping API',
-				description: 'Flat search query string (maps to q for web, deep, news, forum, scholar, shopping, places, semantic, media, suggest, or crosscheck)',
+				description:
+					'Flat search query string (maps to q for web, deep, news, forum, scholar, shopping, places, semantic, media, suggest, or crosscheck)',
 				displayOptions: { show: { resource: ['search'], tool: SEARCH_QUERY_TOOL_VALUES } },
 			},
 			{
 				displayName: 'Target URL',
 				name: 'searchUrl',
 				type: 'string',
+				required: true,
 				default: '',
 				placeholder: 'https://everyinfra.com/en/docs',
-				description: 'Flat target webpage or site URL (maps to URL for read, map, crawl, lens, or similar)',
+				description:
+					'Flat target webpage or site URL (maps to URL for read, map, crawl, lens, or similar)',
 				displayOptions: { show: { resource: ['search'], tool: SEARCH_URL_TOOL_VALUES } },
 			},
 			{
 				displayName: 'Target',
 				name: 'searchTarget',
 				type: 'string',
+				required: true,
 				default: '',
 				placeholder: 'https://example.com',
 				description: 'Flat target URL or domain for harvest',
 				displayOptions: { show: { resource: ['search'], tool: ['harvest'] } },
 			},
 			{
-				displayName: 'Result Limit',
-				name: 'searchNum',
-				type: 'number',
-				default: 10,
-				description: 'Optional max results or pages to return (maps to num)',
+				displayName: 'Additional Fields',
+				name: 'searchAdditionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
 				displayOptions: { show: { resource: ['search'] } },
-			},
-			{
-				displayName: 'Extra Parameters (JSON)',
-				name: 'searchParams',
-				type: 'json',
-				default: '{}',
-				description: 'Optional extra JSON parameters merged with the flat fields above (backward compatible with custom search payloads)',
-				displayOptions: { show: { resource: ['search'] } },
+				options: [
+					{
+						displayName: 'Country Code (GL)',
+						name: 'gl',
+						type: 'string',
+						default: '',
+						placeholder: 'us',
+						description: 'Optional two-letter ISO country code for localized search results',
+					},
+					{
+						displayName: 'Crawl Instructions',
+						name: 'instructions',
+						type: 'string',
+						default: '',
+						placeholder: 'Extract pricing tiers and feature limits',
+						description: 'Optional natural-language focus instructions for crawl or deep research tools',
+					},
+					{
+						displayName: 'Freshness',
+						name: 'freshness',
+						type: 'options',
+						default: '',
+						description: 'Optional recency filter for web or news search',
+						options: [
+							{ name: 'Any', value: '' },
+							{ name: 'Day', value: 'day' },
+							{ name: 'Month', value: 'month' },
+							{ name: 'Week', value: 'week' },
+							{ name: 'Year', value: 'year' },
+						],
+					},
+					{
+						displayName: 'Language (HL)',
+						name: 'hl',
+						type: 'string',
+						default: '',
+						placeholder: 'en',
+						description: 'Optional interface/results language code (for example en, ja, es)',
+					},
+					{
+						displayName: 'Restrict to Site/Domain',
+						name: 'site',
+						type: 'string',
+						default: '',
+						placeholder: 'docs.n8n.io',
+						description: 'Optional domain filter to restrict search results to a single site',
+					},
+					{
+						displayName: 'Result Limit',
+						name: 'num',
+						type: 'number',
+						typeOptions: {
+							minValue: 1,
+						},
+						default: 10,
+						description: 'Optional max results or pages to return (maps to num)',
+					},
+					{
+						displayName: 'Search Depth',
+						name: 'depth',
+						type: 'options',
+						default: '',
+						description: 'Optional depth level for deep or crawl tools',
+						options: [
+							{ name: 'Any', value: '' },
+							{ name: 'Deep', value: 'deep' },
+							{ name: 'Standard', value: 'standard' },
+						],
+					},
+				],
 			},
 			// --- Reliability, Async Polling & Overnight Backoff ---
 			{
