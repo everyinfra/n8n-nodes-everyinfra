@@ -57,6 +57,18 @@ No login, no cookies, no local browser — **21 sync Xiaohongshu APIs** (20 endp
 5. **Product Selection & Reviews**: `xiaohongshu / product_search` + `product_detail` + `reviews` (`$5.56/1K`)
 6. **Hot Topics & Note Detail**: `xiaohongshu / trending` + `note` (`$5.56/1K`)
 
+## High-ROI Commercial Workflows You Can Clone in 30 Seconds
+
+Built for agencies, growth teams, and solo builders who turn live public web data into revenue (pure USD from `$0.56/1K`, instant no-signup key at [everyinfra.com/en/prepaid](https://everyinfra.com/en/prepaid?ref=d1-mm-n8n-b1)):
+
+| Playbook | Business Outcome | Ready-to-Import Template / Preset | Underlying API Cost (USD) |
+|---|---|---|---|
+| **MM-01 · Lead Hunting -> CRM** | Monitor Reddit, X, Google Maps & Xiaohongshu buying intent automatically | Templates `#04`, `#10`, `#14` | `<$1` per batch (`$0.56/1K` base) |
+| **MM-02 · Competitor Ad Spy Radar** | Track live `facebook/ads` creatives & TikTok Shop winners into Sheets/Slack | `Data -> Call` (`facebook/ads`, `facebook/advertiser_search`) | `$0.0009–$0.0118/call` (replaces `$100–$300/mo` tools) |
+| **MM-03 · E-Commerce Review Gaps & Arbitrage** | Compare 1688 (`alibaba1688`) vs Amazon / TikTok Shop & mine 1–3 star reviews | Templates `#01`, `#07`, `#09` | From `$0.56/1K` |
+| **MM-04 · 24/7 Viral Creator & Caption Monitor** | Auto-pull transcripts & engagement spikes across YouTube, TikTok, Douyin & Xiaohongshu | Templates `#02`, `#03`, `#05`, `#08`, `#12` | `$0.56/1K` native captions (`$2.50/1K min` ASR) |
+| **MM-06 · 95%+ Margin AI Agency Stack** | Package recurring competitor/GEO/lead workflows for retainers with per-key spend caps | `n8n-nodes-everyinfra@0.2.4` + Templates `#11`, `#16`–`#19` | `<$20/mo` API cost per typical client |
+
 ## Bundled Workflow Templates (`templates/`)
 
 Import directly in n8n via **Workflow -> Import from File**:
