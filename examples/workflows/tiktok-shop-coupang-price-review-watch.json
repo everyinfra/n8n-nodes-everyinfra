@@ -1,0 +1,383 @@
+{
+  "name": "TikTok Shop, Coupang & Shopee Competitor Price and Review Watch",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "sched-ecom-2",
+      "name": "Daily 09:00 Check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "tiktok_product_id",
+              "value": "1729412345678901234",
+              "type": "string"
+            },
+            {
+              "id": "e2",
+              "name": "coupang_product_id",
+              "value": "7654321098",
+              "type": "string"
+            },
+            {
+              "id": "e3",
+              "name": "shopee_product_url",
+              "value": "https://shopee.sg/example-product-i.12345.67890",
+              "type": "string"
+            },
+            {
+              "id": "e4",
+              "name": "low_rating_threshold",
+              "value": 4.2,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-ecom-2",
+      "name": "Set Competitor SKUs",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        380,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "data",
+        "operation": "call",
+        "platform": "tiktok",
+        "action": "shop_product_detail",
+        "params": "={{ JSON.stringify({ product_id: $json.tiktok_product_id }) }}",
+        "reliabilityOptions": {
+          "executionMode": "auto",
+          "enableRetry": true,
+          "sendIdempotencyKey": true
+        }
+      },
+      "id": "ei-tt-detail",
+      "name": "EveryInfra TikTok Shop Detail",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [
+        640,
+        140
+      ],
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "data",
+        "operation": "call",
+        "platform": "tiktok",
+        "action": "shop_product_reviews",
+        "params": "={{ JSON.stringify({ product_id: $json.tiktok_product_id }) }}",
+        "reliabilityOptions": {
+          "executionMode": "auto",
+          "enableRetry": true,
+          "sendIdempotencyKey": true
+        }
+      },
+      "id": "ei-tt-reviews",
+      "name": "EveryInfra TikTok Shop Reviews",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [
+        640,
+        280
+      ],
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "data",
+        "operation": "call",
+        "platform": "coupang",
+        "action": "product_detail",
+        "params": "={{ JSON.stringify({ product_id: $json.coupang_product_id }) }}",
+        "reliabilityOptions": {
+          "executionMode": "auto",
+          "enableRetry": true,
+          "sendIdempotencyKey": true
+        }
+      },
+      "id": "ei-coupang-detail",
+      "name": "EveryInfra Coupang Product Detail",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [
+        640,
+        420
+      ],
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "data",
+        "operation": "call",
+        "platform": "shopee",
+        "action": "reviews",
+        "params": "={{ JSON.stringify({ url: $json.shopee_product_url }) }}",
+        "reliabilityOptions": {
+          "executionMode": "auto",
+          "enableRetry": true,
+          "sendIdempotencyKey": true
+        }
+      },
+      "id": "ei-shopee-reviews",
+      "name": "EveryInfra Shopee Reviews",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [
+        640,
+        560
+      ],
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 4
+      },
+      "id": "merge-ecom",
+      "name": "Collect Marketplace Snapshots",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        920,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Set Competitor SKUs').first().json;\nconst threshold = Number(cfg.low_rating_threshold || 4.2);\nconst snapshots = $input.all().map((item, idx) => {\n  const raw = item.json || {};\n  const d = raw.data || raw;\n  const rating = Number(d.rating ?? d.average_rating ?? d.star_rating ?? 0);\n  const price = d.price ?? d.sale_price ?? d.current_price ?? null;\n  return {\n    slot: idx + 1,\n    platform: raw.platform || d.platform || 'marketplace',\n    title: d.title || d.name || 'SKU',\n    price,\n    rating,\n    flagged_low_rating: rating > 0 && rating < threshold,\n  };\n});\nconst flagged = snapshots.filter((s) => s.flagged_low_rating);\nreturn [{ json: {\n  checked_at: new Date().toISOString(),\n  total_snapshots: snapshots.length,\n  flagged_count: flagged.length,\n  snapshots,\n  summary_line: `Cross-border watch: ${snapshots.length} endpoints checked, ${flagged.length} low-rating alerts (<${threshold})` \n}}];"
+      },
+      "id": "code-ecom-diff",
+      "name": "Compute Price & Review Flags",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1160,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "CompetitorWatch"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "sheets-ecom",
+      "name": "Log Snapshot to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1400,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#competitor-watch"
+        },
+        "text": "={{ $json.summary_line }}",
+        "otherOptions": {}
+      },
+      "id": "slack-ecom",
+      "name": "Send Slack Digest",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1400,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Cross-Border Competitor Watch (TikTok Shop + Coupang + Shopee)\nUses live synchronous endpoints under one EveryInfra API key:\n- `tiktok/shop_product_detail` ($0.792/1K) & `tiktok/shop_product_reviews` ($0.764/1K)\n- `coupang/product_detail` ($2.444/1K)\n- `shopee/reviews` ($13.069/1K)\nDocs: https://everyinfra.com/en/market/ecommerce",
+        "height": 180,
+        "width": 440
+      },
+      "id": "note-ecom",
+      "name": "Workflow Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        40
+      ]
+    }
+  ],
+  "connections": {
+    "Daily 09:00 Check": {
+      "main": [
+        [
+          {
+            "node": "Set Competitor SKUs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Competitor SKUs": {
+      "main": [
+        [
+          {
+            "node": "EveryInfra TikTok Shop Detail",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EveryInfra TikTok Shop Reviews",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EveryInfra Coupang Product Detail",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EveryInfra Shopee Reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra TikTok Shop Detail": {
+      "main": [
+        [
+          {
+            "node": "Collect Marketplace Snapshots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra TikTok Shop Reviews": {
+      "main": [
+        [
+          {
+            "node": "Collect Marketplace Snapshots",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "EveryInfra Coupang Product Detail": {
+      "main": [
+        [
+          {
+            "node": "Collect Marketplace Snapshots",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "EveryInfra Shopee Reviews": {
+      "main": [
+        [
+          {
+            "node": "Collect Marketplace Snapshots",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Collect Marketplace Snapshots": {
+      "main": [
+        [
+          {
+            "node": "Compute Price & Review Flags",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Price & Review Flags": {
+      "main": [
+        [
+          {
+            "node": "Log Snapshot to Google Sheets",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Slack Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

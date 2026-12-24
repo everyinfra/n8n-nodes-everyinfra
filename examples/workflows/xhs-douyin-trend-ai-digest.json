@@ -1,0 +1,296 @@
+{
+  "name": "Xiaohongshu & Douyin Viral Trend Tracker -> AI Digest",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "sched-cn-3",
+      "name": "Daily 08:00 Trend Pull",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "niche_keyword",
+              "value": "AI workflow automation",
+              "type": "string"
+            },
+            {
+              "id": "c2",
+              "name": "top_n",
+              "value": 10,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-cn-3",
+      "name": "Set Niche Keyword",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        380,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "preset",
+        "operation": "xiaohongshu_search",
+        "presetKeyword": "={{ $json.niche_keyword }}",
+        "presetAdditionalFields": {
+          "page": 1
+        },
+        "reliabilityOptions": {
+          "executionMode": "auto",
+          "enableRetry": true,
+          "sendIdempotencyKey": true
+        }
+      },
+      "id": "ei-xhs-search",
+      "name": "EveryInfra Xiaohongshu Search",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [
+        640,
+        200
+      ],
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "preset",
+        "operation": "douyin_search",
+        "presetKeyword": "={{ $json.niche_keyword }}",
+        "presetAdditionalFields": {
+          "page": 1
+        },
+        "reliabilityOptions": {
+          "executionMode": "auto",
+          "enableRetry": true,
+          "sendIdempotencyKey": true
+        }
+      },
+      "id": "ei-dy-search",
+      "name": "EveryInfra Douyin Search",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [
+        640,
+        400
+      ],
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 2
+      },
+      "id": "merge-cn",
+      "name": "Combine XHS & Douyin Results",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const kw = $('Set Niche Keyword').first().json.niche_keyword;\nconst topN = Number($('Set Niche Keyword').first().json.top_n || 10);\nconst posts = [];\nfor (const item of $input.all()) {\n  const d = item.json.data || item.json;\n  const list = Array.isArray(d.items) ? d.items : (Array.isArray(d.notes) ? d.notes : (Array.isArray(d) ? d : [d]));\n  for (const p of list) {\n    if (!p || typeof p !== 'object') continue;\n    const likes = Number(p.likes ?? p.liked_count ?? p.digg_count ?? 0);\n    posts.push({\n      title: String(p.title || p.desc || p.display_title || '').slice(0, 140),\n      likes,\n      url: p.url || p.note_url || p.share_url || '',\n    });\n  }\n}\nposts.sort((a, b) => b.likes - a.likes);\nconst top = posts.slice(0, topN);\nconst prompt = `Summarize the top viral hooks and repeatable content angles for keyword \"${kw}\" based on these ${top.length} posts:\\n` + JSON.stringify(top, null, 2);\nreturn [{ json: { keyword: kw, total_parsed: posts.length, top_posts: top, llm_prompt: prompt } }];"
+      },
+      "id": "code-cn-rank",
+      "name": "Rank Viral Posts & Build Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer REPLACE_WITH_LLM_API_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'system', content: 'You are a concise social-trend research analyst. Output 5 bullet points with hooks and angles.' }, { role: 'user', content: $json.llm_prompt }], temperature: 0.3 }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "http-llm-digest",
+      "name": "Generate AI Trend Digest",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1380,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#trend-radar"
+        },
+        "text": "={{ 'Daily XHS + Douyin Trend Digest (' + $('Rank Viral Posts & Build Prompt').first().json.keyword + '):\\n\\n' + ($json.choices?.[0]?.message?.content || 'No summary returned') }}",
+        "otherOptions": {}
+      },
+      "id": "slack-cn",
+      "name": "Post AI Digest to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1620,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Xiaohongshu & Douyin Viral Trend Tracker -> AI Digest\n1. Pulls live public posts via EveryInfra `xiaohongshu/search` ($5.556/1K sync) and `douyin/search` ($8.333/1K sync) with zero cookies.\n2. Ranks top posts by engagement and sends a structured brief to any OpenAI-compatible LLM.\n3. Delivers a clean daily digest to Slack.\nDocs: https://everyinfra.com/en/docs",
+        "height": 180,
+        "width": 440
+      },
+      "id": "note-cn",
+      "name": "Workflow Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        60
+      ]
+    }
+  ],
+  "connections": {
+    "Daily 08:00 Trend Pull": {
+      "main": [
+        [
+          {
+            "node": "Set Niche Keyword",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Niche Keyword": {
+      "main": [
+        [
+          {
+            "node": "EveryInfra Xiaohongshu Search",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EveryInfra Douyin Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra Xiaohongshu Search": {
+      "main": [
+        [
+          {
+            "node": "Combine XHS & Douyin Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra Douyin Search": {
+      "main": [
+        [
+          {
+            "node": "Combine XHS & Douyin Results",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Combine XHS & Douyin Results": {
+      "main": [
+        [
+          {
+            "node": "Rank Viral Posts & Build Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rank Viral Posts & Build Prompt": {
+      "main": [
+        [
+          {
+            "node": "Generate AI Trend Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate AI Trend Digest": {
+      "main": [
+        [
+          {
+            "node": "Post AI Digest to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

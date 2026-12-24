@@ -1,0 +1,375 @@
+{
+  "name": "Amazon PA-API 403/429 Fallback Monitor -> Google Sheets & Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "sched-amz-1",
+      "name": "Every 6 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "asin",
+              "value": "B0D1XD1ZV3",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "product_url",
+              "value": "https://www.amazon.com/dp/B0D1XD1ZV3",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "target_price_usd",
+              "value": 199,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-amz-1",
+      "name": "Set Tracked ASINs",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        380,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://webservices.amazon.com/paapi5/getitems",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ ItemIds: [$json.asin], Resources: ['ItemInfo.Title', 'Offers.Listings.Price'] }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "http-paapi-1",
+      "name": "Primary PA-API Probe",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        300
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-err",
+              "leftValue": "={{ $json.error ? 'fallback' : ($json.statusCode === 403 || $json.statusCode === 429 ? 'fallback' : 'ok') }}",
+              "rightValue": "fallback",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-paapi-fallback",
+      "name": "PA-API 403/429 or Error?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        820,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "data",
+        "operation": "call",
+        "platform": "amazon",
+        "action": "profile",
+        "params": "={{ JSON.stringify({ url: $('Set Tracked ASINs').item.json.product_url }) }}",
+        "reliabilityOptions": {
+          "executionMode": "auto",
+          "enableRetry": true,
+          "sendIdempotencyKey": true
+        }
+      },
+      "id": "ei-amz-profile",
+      "name": "EveryInfra Amazon Profile Fallback",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        220
+      ],
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "preset",
+        "operation": "amazon_reviews",
+        "presetUrl": "={{ $('Set Tracked ASINs').item.json.product_url }}",
+        "presetAdditionalFields": {
+          "page": 1
+        },
+        "reliabilityOptions": {
+          "executionMode": "auto",
+          "enableRetry": true,
+          "sendIdempotencyKey": true
+        }
+      },
+      "id": "ei-amz-reviews",
+      "name": "EveryInfra Amazon Reviews Snapshot",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        400
+      ],
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "merge-amz",
+      "name": "Merge Profile & Reviews",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const tracked = $('Set Tracked ASINs').first().json;\nconst rows = $input.all().map((item) => item.json);\nconst payload = Object.assign({}, ...rows);\nconst data = payload.data || payload;\nconst price = Number(data.price ?? data.current_price ?? 0);\nconst rating = Number(data.rating ?? data.average_rating ?? 0);\nconst belowTarget = price > 0 && price <= Number(tracked.target_price_usd || 0);\nreturn [{ json: {\n  checked_at: new Date().toISOString(),\n  asin: tracked.asin,\n  product_url: tracked.product_url,\n  source: 'everyinfra_fallback',\n  price_usd: price,\n  rating,\n  below_target: belowTarget,\n  alert_text: `[PA-API Fallback] ASIN ${tracked.asin} | Price: $${price} | Rating: ${rating} | Below Target: ${belowTarget}`\n}}];"
+      },
+      "id": "code-amz-norm",
+      "name": "Normalize Snapshot & Price Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "AmazonMonitor"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "sheets-amz",
+      "name": "Append to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1760,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#ecom-alerts"
+        },
+        "text": "={{ $json.alert_text }}",
+        "otherOptions": {}
+      },
+      "id": "slack-amz",
+      "name": "Notify Slack on Fallback",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Amazon PA-API 403/429 Fallback Monitor\n1. Probes your primary PA-API endpoint first.\n2. Automatically routes 403/429/quota errors to EveryInfra synchronous `amazon/profile` ($1.389/1K) + `amazon/reviews` ($1.389/1K).\n3. Appends normalized rows to Google Sheets and notifies Slack.\nDocs: https://everyinfra.com/en/amazon-api",
+        "height": 170,
+        "width": 420
+      },
+      "id": "note-amz",
+      "name": "Workflow Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        60
+      ]
+    }
+  ],
+  "connections": {
+    "Every 6 Hours": {
+      "main": [
+        [
+          {
+            "node": "Set Tracked ASINs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Tracked ASINs": {
+      "main": [
+        [
+          {
+            "node": "Primary PA-API Probe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Primary PA-API Probe": {
+      "main": [
+        [
+          {
+            "node": "PA-API 403/429 or Error?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PA-API 403/429 or Error?": {
+      "main": [
+        [
+          {
+            "node": "EveryInfra Amazon Profile Fallback",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EveryInfra Amazon Reviews Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "EveryInfra Amazon Profile Fallback": {
+      "main": [
+        [
+          {
+            "node": "Merge Profile & Reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra Amazon Reviews Snapshot": {
+      "main": [
+        [
+          {
+            "node": "Merge Profile & Reviews",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Profile & Reviews": {
+      "main": [
+        [
+          {
+            "node": "Normalize Snapshot & Price Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Snapshot & Price Alert": {
+      "main": [
+        [
+          {
+            "node": "Append to Google Sheets",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Slack on Fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
