@@ -1,6 +1,6 @@
 # Ready-to-Import n8n Example Workflows
 
-Import any JSON file below into n8n (**Workflows -> Import from File**) and bind your `EveryInfra API` credential (171 live platforms, 1,753 endpoints, 11 categories + 17 search tools under one key).
+Import any JSON file below into n8n (**Workflows -> Import from File**) and bind your `EveryInfra API` credential (176 live platforms, 1,784 Data APIs, 11 categories + 17 AI search tools under one key).
 
 | Workflow JSON | Problem Solved | Verified Live Endpoints Used |
 |---|---|---|
