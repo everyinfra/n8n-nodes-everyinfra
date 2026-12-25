@@ -12,6 +12,7 @@
 [![Official Chrome Extension](https://img.shields.io/badge/Chrome_Extension-Page_Data_to_JSON_%26_MCP-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/gnmkblkcbedikacekhcbjklafgdifknk)
 [![Cloud CLI](https://img.shields.io/badge/Cloud_CLI-@everyinfra/cli-0F766E?style=flat-square)](https://github.com/everyinfra/everyinfra-cli)
 [![GitMCP Docs](https://img.shields.io/badge/GitMCP-Agent_Docs-111827?style=flat-square)](https://gitmcp.io/everyinfra/n8n-nodes-everyinfra)
+[![DeepWiki](https://img.shields.io/badge/DeepWiki-AI_Code_Wiki-0F172A?style=flat-square)](https://deepwiki.com/everyinfra/n8n-nodes-everyinfra)
 
 Official [EveryInfra](https://everyinfra.com/en/docs?ref=d1-n8n-readme-b1) community node & **AI Agent Tool** for [n8n](https://n8n.io).
 
@@ -24,7 +25,7 @@ Collect structured public data from **171 platforms (1,753 APIs across 11 catego
 - **Zero-JSON Quick Platform Presets (Top 16 Platforms incl. Xiaohongshu & Pinduoduo)**: Built-in form inputs for Xiaohongshu (RedNote), **Pinduoduo (拼多多 — search, reviews, 10B subsidy_check, shop_info, trending; see [Pinduoduo API](https://everyinfra.com/en/pinduoduo-api?ref=d1-pdd-wf-b1))**, Douyin, TikTok, TikTok Shop, YouTube, Instagram, Amazon, Shopee, Alibaba 1688, Taobao, X (Twitter), Reddit, LinkedIn Jobs, Google Maps business listings, ChatGPT & Perplexity citations.
 - **Platform-Native Video Transcripts (9 Platforms)**: Dedicated per-platform endpoints for `youtube/transcript`, `tiktok/transcript`, `douyin/transcript`, `bilibili/subtitles`, `twitter/video_transcript`, `reddit/post_transcript`, `facebook/post_transcript`, `linkedin/transcript`, and `youku/transcript` — from **$0.56/1K** native captions and **$2.50/1K min** long-video ASR.
 - **AI Agent Tool Ready (`usableAsTool: true`)**: Plug directly into n8n's AI Agent node (n8n `1.79.0+` with `N8N_COMMUNITY_PACKAGES_ALLOW_TOOL_USAGE=true`).
-- **Live 160-Platform Catalog Dropdown**: Dynamically fetches all 171 platforms via `GET /api/v1/social/catalog` inside n8n.
+- **Live 171-Platform Catalog Dropdown**: Dynamically fetches all 171 platforms via `GET /api/v1/social/catalog` inside n8n.
 - **Built-In Async Polling & Overnight Backoff**: Automatically polls `GET /api/v1/jobs/{job_id}` for long-running AI search / deep scraping jobs, retries transient `429/502/503/504` errors with exponential backoff (`2s -> 5s -> 12s`), and sends an `Idempotency-Key` header to prevent duplicate charges.
 
 ## Installation

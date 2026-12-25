@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Cross-Border E-Commerce Margin & Review Radar (EveryInfra)\n\nWatch our quick setup walkthrough:\n@[youtube](k8MffCphXJY)\n\n### What this workflow does\n1. Runs parallel product discovery on **Amazon** (`amazon/search`) and **TikTok Shop** (`tiktok/shop_search`) with a single EveryInfra API key (from **$0.56/1K**, failed calls `$0`).\n2. Normalizes retail prices and compares margin spread against wholesale sourcing targets.\n3. Multi-branch IF routing:\n   - **High-margin winners**: Queries **1688** (`alibaba1688/search`) wholesale listings, summarizes supplier MOQ & risks with GPT-4o-mini, and alerts Slack.\n   - **Watchlist**: Archives daily SKU pricing into Google Sheets.\n\nGet an API key: https://everyinfra.com/en/amazon-api?ref=d1-n8n-ecom-b1",
+        "content": "## Cross-Border E-Commerce Margin & Review Radar (EveryInfra)\n\nWatch our quick setup walkthrough:\n@[youtube](k8MffCphXJY)\n\n### What this workflow does\n1. Runs parallel product discovery on **Amazon** (`amazon/search`) and **TikTok Shop** (`tiktok/shop_search`) with a single EveryInfra API key (pay-as-you-go USD from **$0.56/1K** with per-key spend caps).\n2. Normalizes retail prices and compares margin spread against wholesale sourcing targets.\n3. Multi-branch IF routing:\n   - **High-margin winners**: Queries **1688** (`alibaba1688/search`) wholesale listings, summarizes supplier MOQ & risks with GPT-4o-mini, and alerts Slack.\n   - **Watchlist**: Archives daily SKU pricing into Google Sheets.\n\nGet an API key: https://everyinfra.com/en/amazon-api?ref=d1-n8n-ecom-b1",
         "height": 440,
         "width": 540,
         "color": 4
