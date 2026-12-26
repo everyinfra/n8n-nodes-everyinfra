@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/everyinfra/n8n-nodes-everyinfra/main/assets/d1-n8n-nodes-everyinfra-banner-1280x640-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/everyinfra/n8n-nodes-everyinfra/main/assets/d1-n8n-nodes-everyinfra-banner-1280x640-light.png">
-    <img alt="n8n-nodes-everyinfra — Verified n8n Community Node & AI Agent Tool for 176 platforms (1,818 Data APIs) & 17 AI search tools" src="https://raw.githubusercontent.com/everyinfra/n8n-nodes-everyinfra/main/assets/d1-n8n-nodes-everyinfra-banner-1280x640-light.png" width="100%">
+    <img alt="n8n-nodes-everyinfra — Verified n8n Community Node & AI Agent Tool for 176 platforms (1,820 Data APIs) & 17 AI search tools" src="https://raw.githubusercontent.com/everyinfra/n8n-nodes-everyinfra/main/assets/d1-n8n-nodes-everyinfra-banner-1280x640-light.png" width="100%">
   </picture>
 </p>
 
@@ -16,7 +16,7 @@
 
 Official [EveryInfra](https://everyinfra.com/en/docs?ref=d1-n8n-readme-b1) community node & **AI Agent Tool** for [n8n](https://n8n.io).
 
-Collect structured public data from **176 platforms (1,818 Data APIs across 11 categories)**, extract **platform-native video transcripts**, and run **17 AI search tools** behind one API key — pay-as-you-go USD starting at **$0.56 per 1,000 requests** with per-key USD spend caps and RPM limits.
+Collect structured public data from **176 platforms (1,820 Data APIs across 11 categories)**, extract **platform-native video transcripts**, and run **17 AI search tools** behind one API key — pay-as-you-go USD starting at **$0.56 per 1,000 requests** with per-key USD spend caps and RPM limits.
 
 > **Fastest start (no sign-up)**: Buy a live Bearer API key from **$10 USD** with zero registration at **[everyinfra.com/en/prepaid](https://everyinfra.com/en/prepaid?ref=d1-payfirst-n8n-b1)** (or programmatically via `POST /api/v1/prepaid-keys` in **[everyinfra.com/auth.md](https://everyinfra.com/auth.md)**).
 
@@ -43,7 +43,7 @@ Collect structured public data from **176 platforms (1,818 Data APIs across 11 c
 |---|---|---|
 | **Quick Platform Preset** | Zero-JSON forms for 17 high-demand actions across Top 15 platforms | From `$0.56 / 1K` calls |
 | **Video Transcript (By Platform)** | Per-platform transcript/subtitle extraction across 9 video platforms | `$0.56 / 1K` native captions; `$2.50 / 1K min` long-video ASR |
-| **Data (All 176 Platforms)** | Live platform dropdown + call any of 1,818 structured Data APIs or inspect catalog | Transparent per-capability USD pricing ([Pricing](https://everyinfra.com/en/pricing?ref=d1-n8n-price-b1)) |
+| **Data (All 176 Platforms)** | Live platform dropdown + call any of 1,820 structured Data APIs or inspect catalog | Transparent per-capability USD pricing ([Pricing](https://everyinfra.com/en/pricing?ref=d1-n8n-price-b1)) |
 | **Web Search (17 Tools)** | `web`, `deep`, `news`, `forum`, `scholar`, `shopping`, `places`, `semantic`, `crosscheck`, `read`, `map`, `crawl`, and more | Pay-as-you-go USD |
 | **Account** | Check current USD balance, rate limit, and 24-hour usage | Free (`$0`) |
 
