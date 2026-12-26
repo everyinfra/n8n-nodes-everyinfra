@@ -49,7 +49,7 @@ Collect structured public data from **176 platforms (1,820 Data APIs across 11 c
 
 ## Featured: Xiaohongshu (RedNote) 6 High-Demand Workflows
 
-No login, no cookies, no local browser — **21 sync Xiaohongshu APIs** (20 endpoints at **$5.56 / 1K**, Pugongying `pgy_content_square` at **$16.00 / 1K**). Full reference: [everyinfra.com/en/xiaohongshu-api](https://everyinfra.com/en/xiaohongshu-api?ref=d1-xhs-wf-b1).
+No login, no cookies, no local browser — **23 sync Xiaohongshu APIs** (21 endpoints at **$5.56 / 1K**, Pugongying `pgy_content_square` at **$16.00 / 1K**, video `transcript` at **$16.67 / 1K**; **failed synchronous calls are not charged**). **[Get API Key](https://everyinfra.com/app?ref=d1-xhs-app-1227)** · **[Instant Prepaid Key](https://everyinfra.com/en/prepaid?ref=d1-xhs-prepaid-1227)** · **[23 XHS APIs](https://everyinfra.com/en/xiaohongshu-api?ref=d1-xhs-api-1227)** · **[Pricing](https://everyinfra.com/en/pricing?ref=d1-xhs-price-1227)** · **[Remote MCP](https://everyinfra.com/en/mcp-server?ref=d1-xhs-mcp-1227)**.
 
 1. **Note Search & Trend Monitoring**: `xiaohongshu / search` (`$5.56/1K`)
 2. **Batch Comments Export**: `xiaohongshu / comments_batch` (`$5.56/1K`)
@@ -78,8 +78,8 @@ Import directly in n8n via **Workflow -> Import from File**:
 2. [`02-xiaohongshu-douyin-social.json`](./templates/02-xiaohongshu-douyin-social.json) — Xiaohongshu & Douyin trending notes/videos monitor (`?ref=d1-n8n-soc-b1`)
 3. [`03-youtube-tiktok-video-transcript-ai.json`](./templates/03-youtube-tiktok-video-transcript-ai.json) — Platform-native YouTube / TikTok video transcript pipeline (`?ref=d1-n8n-video-b1`)
 4. [`04-google-maps-leads-chatgpt-citations.json`](./templates/04-google-maps-leads-chatgpt-citations.json) — Google Maps B2B business leads + ChatGPT brand citation tracker (`?ref=d1-n8n-lead-b1`)
-5. [`05-xiaohongshu-comments-batch-sentiment.json`](./templates/05-xiaohongshu-comments-batch-sentiment.json) — Xiaohongshu note search + `comments_batch` brand sentiment export ([Xiaohongshu API](https://everyinfra.com/en/xiaohongshu-api?ref=d1-xhs-wf-b1))
-6. [`06-xiaohongshu-pgy-creators-product-radar.json`](./templates/06-xiaohongshu-pgy-creators-product-radar.json) — Xiaohongshu Pugongying (`pgy_content_square`) creator screening + `product_search` selection radar ([Xiaohongshu API](https://everyinfra.com/en/xiaohongshu-api?ref=d1-xhs-wf-b1))
+5. [`05-xiaohongshu-comments-batch-sentiment.json`](./templates/05-xiaohongshu-comments-batch-sentiment.json) — Xiaohongshu note search + `comments_batch` brand sentiment export ([Xiaohongshu API](https://everyinfra.com/en/xiaohongshu-api?ref=d1-xhs-api-1227))
+6. [`06-xiaohongshu-pgy-creators-product-radar.json`](./templates/06-xiaohongshu-pgy-creators-product-radar.json) — Xiaohongshu Pugongying (`pgy_content_square`) creator screening + `product_search` selection radar ([Xiaohongshu API](https://everyinfra.com/en/xiaohongshu-api?ref=d1-xhs-api-1227))
 7. [`07-pinduoduo-price-subsidy-monitor.json`](./templates/07-pinduoduo-price-subsidy-monitor.json) — Pinduoduo 10B Subsidy (`subsidy_check`) + competitor reviews alert ([Pinduoduo API](https://everyinfra.com/en/pinduoduo-api?ref=d1-pdd-wf-b1))
 
 ### Multi-Branch n8n Cloud-Ready HTTP Templates (Works on n8n Cloud & Self-Hosted)
@@ -91,7 +91,7 @@ Import directly in n8n via **Workflow -> Import from File**:
 12. [`12-instagram-tiktok-viral-reels-competitor-tracker.json`](./templates/12-instagram-tiktok-viral-reels-competitor-tracker.json) — Instagram Reels + TikTok competitor viral outlier tracker & comment breakdown ([Instagram API](https://everyinfra.com/en/instagram-api?ref=d1-n8n-soc-b1))
 13. [`13-douyin-weibo-china-trend-radar-digest.json`](./templates/13-douyin-weibo-china-trend-radar-digest.json) — Douyin + Weibo China real-time trend radar -> English commercial Slack digest ([Douyin API](https://everyinfra.com/en/douyin-api?ref=d1-n8n-cn-b1))
 14. [`14-reddit-x-buyer-intent-signal-crm.json`](./templates/14-reddit-x-buyer-intent-signal-crm.json) — Reddit live discussions (`reddit/search`) + X live discussions -> technical reply brief ([Reddit API](https://everyinfra.com/en/reddit-api?ref=d1-n8n-intent-b1))
-15. [`15-xiaohongshu-competitor-voc-ai-agent.json`](./templates/15-xiaohongshu-competitor-voc-ai-agent.json) — **33-Node Multi-Tool Brand VoC AI Agent** (`@n8n/n8n-nodes-langchain.agent` + OpenAI + Memory + Structured Output Parser + 3 live HTTP tools `xiaohongshu/comments`, `xiaohongshu/profile`, `reddit/search` + Slack/Email/Sheets routing) ([Xiaohongshu API](https://everyinfra.com/en/xiaohongshu-api?ref=d1-xhs-wf-b1))
+15. [`15-xiaohongshu-competitor-voc-ai-agent.json`](./templates/15-xiaohongshu-competitor-voc-ai-agent.json) — **33-Node Multi-Tool Brand VoC AI Agent** (`@n8n/n8n-nodes-langchain.agent` + OpenAI + Memory + Structured Output Parser + 3 live HTTP tools `xiaohongshu/comments`, `xiaohongshu/profile`, `reddit/search` + Slack/Email/Sheets routing) ([Xiaohongshu API](https://everyinfra.com/en/xiaohongshu-api?ref=d1-xhs-api-1227))
 16. [`16-firecrawl-410-migration-rag-crawler-ai-agent.json`](./templates/16-firecrawl-410-migration-rag-crawler-ai-agent.json) — **33-Node Firecrawl v1 HTTP 410 Replacement & RAG Crawler AI Agent** (`map` + `read` + `crawl` + `web` at `$0.69/1K`, structured RAG chunks -> Slack / Email / Google Sheets Index Ledger) ([Docs](https://everyinfra.com/en/docs?ref=d1-fc410-n8n-b1))
 
 ## Links
