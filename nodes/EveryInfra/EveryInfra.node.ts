@@ -714,7 +714,7 @@ export class EveryInfra implements INodeType {
 		version: 1,
 		subtitle: '={{$parameter["resource"] + ": " + $parameter["operation"]}}',
 		description:
-			'Use when your workflow or AI Agent needs structured public data from 176 platforms (1,820 Data APIs), 9 platform-native video transcripts, or 17 live AI search & Markdown crawl tools behind one API key.',
+			'Use when your workflow or AI Agent needs structured public data from 180 platforms (1,835 Data APIs), 9 platform-native video transcripts, or 17 live AI search & Markdown crawl tools behind one API key.',
 		defaults: {
 			name: 'EveryInfra',
 		},
@@ -740,9 +740,9 @@ export class EveryInfra implements INodeType {
 						description: 'Use to inspect USD balance, rate limit and recent 24-hour usage',
 					},
 					{
-						name: 'Data (All 176 Platforms)',
+						name: 'Data (All 180 Platforms)',
 						value: 'data',
-						description: 'Use when calling any of 1,820 structured Data APIs across 176 platforms with live catalog discovery',
+						description: 'Use when calling any of 1,835 structured Data APIs across 180 platforms with live catalog discovery',
 					},
 					{
 						name: 'Quick Platform Preset (Zero-JSON)',
@@ -801,7 +801,7 @@ export class EveryInfra implements INodeType {
 					{
 						name: 'Call Capability',
 						value: 'call',
-						description: 'Call any of 1,820 platform capabilities across 176 platforms',
+						description: 'Call any of 1,835 platform capabilities across 180 platforms',
 						action: 'Call a data capability',
 					},
 					{
@@ -1040,7 +1040,7 @@ export class EveryInfra implements INodeType {
 					},
 				],
 			},
-			// --- Generic Data (All 176 Platforms) inputs ---
+			// --- Generic Data (All 180 Platforms) inputs ---
 			{
 				displayName: 'Platform Name or ID',
 				name: 'platform',
@@ -1051,7 +1051,7 @@ export class EveryInfra implements INodeType {
 				required: true,
 				default: '',
 				description:
-					'Choose from the live catalog of 176 platforms, or select Custom Platform ID to enter one manually. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+					'Choose from the live catalog of 180 platforms, or select Custom Platform ID to enter one manually. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
 				displayOptions: { show: { resource: ['data'], operation: ['call'] } },
 			},
 			{
@@ -1102,7 +1102,7 @@ export class EveryInfra implements INodeType {
 						default: '',
 						placeholder: 'tiktok',
 						description:
-							'Leave empty to list all 176 platforms; set a platform ID to inspect its actions, parameters and USD prices',
+							'Leave empty to list all 180 platforms; set a platform ID to inspect its actions, parameters and USD prices',
 					},
 				],
 			},

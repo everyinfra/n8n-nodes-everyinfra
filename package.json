@@ -1,7 +1,7 @@
 {
   "name": "n8n-nodes-everyinfra",
-  "version": "0.2.6",
-  "description": "Official n8n node & AI Agent tool for EveryInfra: flat zero-JSON structured public data from 176 platforms (1,820 Data & SEO/GEO APIs), 9 platform-native video transcripts, and 17 AI search & Markdown crawl tools. Failed synchronous calls are not charged.",
+  "version": "0.2.7",
+  "description": "Official n8n node & AI Agent tool for EveryInfra: flat zero-JSON structured public data from 180 platforms (1,835 Data & SEO/GEO APIs), 9 platform-native video transcripts, and 17 AI search & Markdown crawl tools. Failed synchronous calls are not charged.",
   "license": "MIT",
   "homepage": "https://everyinfra.com/en/docs?ref=d1-r1-sdk-b1",
   "keywords": [
