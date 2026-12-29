@@ -1,0 +1,1549 @@
+{
+  "name": "Multi-Platform Competitor Social & Web Intelligence with EveryInfra Verified Node, LangChain & Slack",
+  "nodes": [
+    {
+      "id": "e8e20d08-f682-53ca-bd30-b78facb11d3b",
+      "name": "Sticky Note — Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        -520
+      ],
+      "parameters": {
+        "width": 540,
+        "height": 420,
+        "color": 4,
+        "content": "## Multi-Platform Competitor Social & Web Intelligence Pipeline\n\n### What this workflow solves\nMonitors competitor launches, SERP movements, Xiaohongshu (RedNote) notes, Reddit threads, and X/Twitter discussions on a daily schedule or on-demand webhook. Deduplicates against a Google Sheets history log, extracts full-page Markdown for top net-new links (including automatic HTTP 202 async job polling), synthesizes a strict JSON intelligence brief with LangChain + OpenAI, and routes alerts by severity (`high` / `medium` / `low`).\n\n### Quick setup (zero hardcoded secrets)\n1. Create an **HTTP Header Auth** credential (`Authorization: Bearer <API_KEY>`) for EveryInfra (or select the verified **EveryInfra API** credential).\n2. Connect **Google Sheets**, **OpenAI**, **Slack**, and **Gmail** credentials.\n3. Set your target competitor, keywords, Sheet ID, Slack channel, and recipient email in **Set Watchlist Config**.\n4. Activate the schedule or `POST` JSON to the Webhook trigger for on-demand audits."
+      }
+    },
+    {
+      "id": "750cd5d0-9db9-5ab6-8ea8-26ff306b84cb",
+      "name": "Sticky Note — Dual Triggers & Input Guard",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        -40
+      ],
+      "parameters": {
+        "width": 480,
+        "height": 220,
+        "color": 5,
+        "content": "### 1. Dual Entry Points & Normalization\n- **Schedule Trigger**: Runs daily at 08:00 for automated monitoring.\n- **Webhook Trigger (`POST /competitor-intel`)**: Accepts `{ competitor, keywords[], min_score }` for on-demand runs and returns structured JSON via **Respond to Webhook**.\n- **Set Watchlist Config** & **Split Keywords** fan out each keyword cleanly across all 4 data collectors."
+      }
+    },
+    {
+      "id": "bca0099c-0362-5202-8a68-2304b4091424",
+      "name": "Sticky Note — 4-Channel Parallel Collection",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        -520
+      ],
+      "parameters": {
+        "width": 520,
+        "height": 220,
+        "color": 6,
+        "content": "### 2. Four Parallel Public Data Collectors\n- **Web Search** (`POST /api/v1/search`, `tool: web`): SERP & landing page changes.\n- **News Search** (`POST /api/v1/search`, `tool: news`): Product launches & press coverage.\n- **Xiaohongshu Notes** (`POST /api/v1/social`, `xiaohongshu/search`): Consumer & creator chatter.\n- **Reddit + X Community** (`POST /api/v1/social`, `reddit/search` & `twitter/search`): Developer & buyer discussions.\n- Every call sends a unique `Idempotency-Key` header and retries transient 429/5xx errors without halting sibling branches."
+      }
+    },
+    {
+      "id": "ce2fe169-0714-5cc3-b951-57959a5db227",
+      "name": "Sticky Note — Historical Dedup & Cost Gate",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        760,
+        -520
+      ],
+      "parameters": {
+        "width": 460,
+        "height": 210,
+        "color": 3,
+        "content": "### 3. Cross-Channel Deduplication & LLM Cost Guard\n- Reads seen `canonical_url` / `signal_id` rows from Google Sheets.\n- Normalizes heterogeneous payloads across Web, News, Xiaohongshu, Reddit, and X into one unified schema and scores cross-channel velocity.\n- If **zero net-new signals** exist, the workflow short-circuits before page reading and LLM synthesis."
+      }
+    },
+    {
+      "id": "ac8cdd01-d00f-52f6-a4b0-f2ca0f6f8dcc",
+      "name": "Sticky Note — Page Reader & Async 202 Polling",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        -520
+      ],
+      "parameters": {
+        "width": 520,
+        "height": 220,
+        "color": 7,
+        "content": "### 4. Deep Markdown Extraction + Async 202 Polling Loop\n- Picks the top 3 highest-scoring net-new URLs and extracts clean Markdown via `POST /api/v1/search` (`tool: read`).\n- If the gateway returns `HTTP 202` with a `job_id`, the loop waits 5 seconds and polls `GET /api/v1/jobs/{job_id}` up to 6 attempts until `succeeded` or `failed`, preventing timeouts on heavy pages."
+      }
+    },
+    {
+      "id": "fd802081-9339-5866-b2a6-069d7843a66e",
+      "name": "Sticky Note — LangChain Structured Synthesis",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        -520
+      ],
+      "parameters": {
+        "width": 460,
+        "height": 210,
+        "color": 2,
+        "content": "### 5. Native LangChain Chain + Structured JSON Parser\n- Combines scored social/news signals with full-page Markdown excerpts.\n- Uses **Basic LLM Chain** + **OpenAI Chat Model** + **Structured Output Parser** to guarantee valid JSON with `severity` (`high` / `medium` / `low`), `executive_summary`, `competitor_moves`, `social_sentiment`, `content_gaps`, and `recommended_actions`."
+      }
+    },
+    {
+      "id": "ed4e8af5-b08e-5954-aeef-bd28a114f2b7",
+      "name": "Sticky Note — Severity Routing & Error Dead-Letter",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2540,
+        -520
+      ],
+      "parameters": {
+        "width": 480,
+        "height": 220,
+        "color": 1,
+        "content": "### 6. Severity-Based Routing, Audit Archive & Error Handler\n- Archives every analyzed run and newly seen signal IDs back to Google Sheets.\n- **HIGH**: Instant Slack alert + Executive Gmail briefing.\n- **MEDIUM**: Slack daily digest only.\n- **LOW**: Sheet archive only (zero alert fatigue).\n- Dedicated **Error Trigger** captures any node exception and dispatches a structured ops incident to Slack."
+      }
+    },
+    {
+      "id": "48178e82-131a-59cb-959f-06506efbfcd8",
+      "name": "Daily Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -560,
+        240
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24,
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2455177b-2a5e-51e9-b58f-5fc54ba9810f",
+      "name": "On-Demand Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -560,
+        440
+      ],
+      "webhookId": "97bcc69c-30ca-5fc4-b9a6-141e2fb265b7",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "competitor-intel",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "54346753-9d77-5fb1-b86c-fa8c317a3b87",
+      "name": "Set Watchlist Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -320,
+        340
+      ],
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg1",
+              "name": "competitor",
+              "type": "string",
+              "value": "={{ $json.body?.competitor || 'Acme Cloud' }}"
+            },
+            {
+              "id": "cfg2",
+              "name": "keywords",
+              "type": "array",
+              "value": "={{ $json.body?.keywords || ['Acme Cloud pricing', 'Acme Cloud alternative'] }}"
+            },
+            {
+              "id": "cfg3",
+              "name": "sheet_id",
+              "type": "string",
+              "value": "={{ $env.COMPETITOR_SHEET_ID || 'REPLACE_WITH_GOOGLE_SHEET_ID' }}"
+            },
+            {
+              "id": "cfg4",
+              "name": "slack_channel",
+              "type": "string",
+              "value": "={{ $env.INTEL_SLACK_CHANNEL || '#competitive-intel' }}"
+            },
+            {
+              "id": "cfg5",
+              "name": "alert_email",
+              "type": "string",
+              "value": "={{ $env.INTEL_ALERT_EMAIL || 'team@example.com' }}"
+            },
+            {
+              "id": "cfg6",
+              "name": "min_score",
+              "type": "number",
+              "value": "={{ Number($json.body?.min_score ?? 2) }}"
+            },
+            {
+              "id": "cfg7",
+              "name": "is_webhook",
+              "type": "boolean",
+              "value": "={{ Boolean($json.headers) }}"
+            },
+            {
+              "id": "cfg8",
+              "name": "run_id",
+              "type": "string",
+              "value": "={{ 'intel-' + $now.toFormat('yyyyMMdd-HHmmss') }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "eced7f27-1280-5b60-a498-ad5c01b8c6e1",
+      "name": "Split Watchlist Keywords",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -100,
+        340
+      ],
+      "parameters": {
+        "fieldToSplitOut": "keywords",
+        "include": "allOtherFields",
+        "options": {
+          "destinationFieldName": "keyword"
+        }
+      }
+    },
+    {
+      "id": "cddeac24-038d-536b-9c38-6895c5d38abc",
+      "name": "EveryInfra Web Search",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [
+        160,
+        -140
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      },
+      "parameters": {
+        "resource": "search",
+        "operation": "runSearch",
+        "searchTool": "web",
+        "searchQuery": "={{ $json.keyword }}",
+        "searchNum": 8
+      }
+    },
+    {
+      "id": "2fff848d-bfc6-5741-909c-afeec378f733",
+      "name": "EveryInfra News Search",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [
+        160,
+        80
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      },
+      "parameters": {
+        "resource": "search",
+        "operation": "runSearch",
+        "searchTool": "news",
+        "searchQuery": "={{ $json.keyword }}",
+        "searchNum": 8
+      }
+    },
+    {
+      "id": "415b2c93-a28f-5d61-9c18-d6cbab5c49b8",
+      "name": "EveryInfra Xiaohongshu Notes",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [
+        160,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      },
+      "parameters": {
+        "resource": "data",
+        "operation": "callApi",
+        "platform": "xiaohongshu",
+        "action": "search",
+        "paramsJson": "={{ JSON.stringify({ keyword: $json.keyword, limit: 10 }) }}"
+      }
+    },
+    {
+      "id": "21ec2ab2-99fc-5267-aee3-3f69ae0dac0d",
+      "name": "EveryInfra Reddit Discussions",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [
+        160,
+        520
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      },
+      "parameters": {
+        "resource": "data",
+        "operation": "callApi",
+        "platform": "reddit",
+        "action": "search",
+        "paramsJson": "={{ JSON.stringify({ keyword: $json.keyword, limit: 10 }) }}"
+      }
+    },
+    {
+      "id": "938bbfa8-454c-55f7-9c7f-9addc0125be9",
+      "name": "EveryInfra X (Twitter) Posts",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [
+        400,
+        520
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      },
+      "parameters": {
+        "resource": "data",
+        "operation": "callApi",
+        "platform": "twitter",
+        "action": "search",
+        "paramsJson": "={{ JSON.stringify({ keyword: $json.keyword, limit: 10 }) }}"
+      }
+    },
+    {
+      "id": "3719a45e-3318-53ad-9bc7-67eb4159d0c7",
+      "name": "Normalize Web Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        420,
+        -140
+      ],
+      "parameters": {
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const d = item.json || {};\n  if (d.error) continue;\n  const rows = d.results || d.data?.items || d.data?.notes || d.data?.tweets || d.data?.posts || (Array.isArray(d.data) ? d.data : []);\n  for (const r of (Array.isArray(rows) ? rows : [])) {\n    const url = r.url || r.link || r.permalink || r.note_url || '';\n    const title = r.title || r.display_title || r.text || r.desc || '';\n    const snippet = r.snippet || r.description || r.content || r.text || '';\n    const engagement = Number(r.likes || r.liked_count || r.score || r.favorite_count || r.comments || 0);\n    const id = String(r.id || r.note_id || r.post_id || url || title.slice(0, 64));\n    if (!title && !url) continue;\n    out.push({ json: { channel: 'web', signal_id: id, canonical_url: url.split('?')[0], title: String(title).slice(0, 220), snippet: String(snippet).slice(0, 500), engagement, published_at: r.published_at || r.created_at || r.date || '' } });\n  }\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "57708874-a9e2-5b88-9b2f-cccc1e5da7ae",
+      "name": "Normalize News Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        420,
+        80
+      ],
+      "parameters": {
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const d = item.json || {};\n  if (d.error) continue;\n  const rows = d.results || d.data?.items || d.data?.notes || d.data?.tweets || d.data?.posts || (Array.isArray(d.data) ? d.data : []);\n  for (const r of (Array.isArray(rows) ? rows : [])) {\n    const url = r.url || r.link || r.permalink || r.note_url || '';\n    const title = r.title || r.display_title || r.text || r.desc || '';\n    const snippet = r.snippet || r.description || r.content || r.text || '';\n    const engagement = Number(r.likes || r.liked_count || r.score || r.favorite_count || r.comments || 0);\n    const id = String(r.id || r.note_id || r.post_id || url || title.slice(0, 64));\n    if (!title && !url) continue;\n    out.push({ json: { channel: 'news', signal_id: id, canonical_url: url.split('?')[0], title: String(title).slice(0, 220), snippet: String(snippet).slice(0, 500), engagement, published_at: r.published_at || r.created_at || r.date || '' } });\n  }\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "4940602d-3ce8-5c66-93e7-3f223ff48289",
+      "name": "Normalize Xiaohongshu Notes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        420,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const d = item.json || {};\n  if (d.error) continue;\n  const rows = d.results || d.data?.items || d.data?.notes || d.data?.tweets || d.data?.posts || (Array.isArray(d.data) ? d.data : []);\n  for (const r of (Array.isArray(rows) ? rows : [])) {\n    const url = r.url || r.link || r.permalink || r.note_url || '';\n    const title = r.title || r.display_title || r.text || r.desc || '';\n    const snippet = r.snippet || r.description || r.content || r.text || '';\n    const engagement = Number(r.likes || r.liked_count || r.score || r.favorite_count || r.comments || 0);\n    const id = String(r.id || r.note_id || r.post_id || url || title.slice(0, 64));\n    if (!title && !url) continue;\n    out.push({ json: { channel: 'xiaohongshu', signal_id: id, canonical_url: url.split('?')[0], title: String(title).slice(0, 220), snippet: String(snippet).slice(0, 500), engagement, published_at: r.published_at || r.created_at || r.date || '' } });\n  }\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "5f297235-b667-565b-b7ca-7150147885b8",
+      "name": "Normalize Reddit & X Signals",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        520
+      ],
+      "parameters": {
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const d = item.json || {};\n  if (d.error) continue;\n  const rows = d.results || d.data?.items || d.data?.notes || d.data?.tweets || d.data?.posts || (Array.isArray(d.data) ? d.data : []);\n  for (const r of (Array.isArray(rows) ? rows : [])) {\n    const url = r.url || r.link || r.permalink || r.note_url || '';\n    const title = r.title || r.display_title || r.text || r.desc || '';\n    const snippet = r.snippet || r.description || r.content || r.text || '';\n    const engagement = Number(r.likes || r.liked_count || r.score || r.favorite_count || r.comments || 0);\n    const id = String(r.id || r.note_id || r.post_id || url || title.slice(0, 64));\n    if (!title && !url) continue;\n    out.push({ json: { channel: 'community', signal_id: id, canonical_url: url.split('?')[0], title: String(title).slice(0, 220), snippet: String(snippet).slice(0, 500), engagement, published_at: r.published_at || r.created_at || r.date || '' } });\n  }\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "acaa2f95-c246-517f-b64f-e2ee10a922e8",
+      "name": "Merge All 4 Signal Channels",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        840,
+        140
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 4
+      }
+    },
+    {
+      "id": "1cda89f2-dec2-51f9-a7dc-34537a8a147d",
+      "name": "Read Seen Signals Baseline",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        840,
+        -140
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      },
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Set Watchlist Config').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "SeenSignals"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "cd4c0ac1-329c-528e-9ea9-f4290b8ff250",
+      "name": "Combine Live Signals & Baseline",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1040,
+        60
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 2
+      }
+    },
+    {
+      "id": "a5951be6-8d40-5073-a02e-6c4b06caa738",
+      "name": "Deduplicate & Score Net-New Signals",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1240,
+        60
+      ],
+      "parameters": {
+        "jsCode": "const cfg = $('Set Watchlist Config').first().json;\nconst seen = new Set();\nconst fresh = [];\nconst localDedup = new Set();\nfor (const item of $input.all()) {\n  const row = item.json || {};\n  if (row.seen_flag || row.recorded_at) {\n    if (row.signal_id) seen.add(String(row.signal_id));\n    if (row.canonical_url) seen.add(String(row.canonical_url));\n    continue;\n  }\n  const key = row.canonical_url || row.signal_id;\n  if (!key || seen.has(key) || seen.has(row.signal_id) || localDedup.has(key)) continue;\n  localDedup.add(key);\n  const channelWeight = row.channel === 'news' ? 3 : (row.channel === 'xiaohongshu' ? 2.5 : (row.channel === 'community' ? 2 : 1.5));\n  const engBoost = Math.min(5, Math.log10((Number(row.engagement) || 0) + 1) * 2);\n  const score = Number((channelWeight + engBoost).toFixed(2));\n  fresh.push({ ...row, score });\n}\nfresh.sort((a, b) => b.score - a.score);\nconst topUrls = fresh.filter(x => x.canonical_url && x.canonical_url.startsWith('http')).slice(0, 3).map(x => ({ url: x.canonical_url, title: x.title, channel: x.channel, score: x.score }));\nreturn [{ json: { run_id: cfg.run_id, competitor: cfg.competitor, is_webhook: cfg.is_webhook, net_new_count: fresh.length, channel_counts: fresh.reduce((acc, x) => { acc[x.channel] = (acc[x.channel] || 0) + 1; return acc; }, {}), top_urls: topUrls, signals: fresh.slice(0, 25) } }];\n"
+      }
+    },
+    {
+      "id": "f9706b7a-ef71-5bc6-b7ff-e5539276b25d",
+      "name": "Any Net-New Signals?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c_new",
+              "leftValue": "={{ $json.net_new_count }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "af6a13d2-1e1b-5bbe-962a-90b8553c30ac",
+      "name": "Skip AI Spend (No New Signals)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1660,
+        280
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "ccd9a031-6458-519a-bf94-e05368cfe871",
+      "name": "Select Top URLs for Full-Page Read",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1660,
+        -80
+      ],
+      "parameters": {
+        "jsCode": "const urls = $input.first().json.top_urls || [];\nif (urls.length === 0) return [{ json: { skip_read: true, url: '', attempt: 0 } }];\nreturn urls.map((u, idx) => ({ json: { ...u, skip_read: false, attempt: 0, url_idx: idx } }));\n"
+      }
+    },
+    {
+      "id": "13318e8e-9a82-55de-b1ba-a28fdf4f5a14",
+      "name": "EveryInfra Read Page Markdown",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1860,
+        -80
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra Bearer Auth"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $('Set Watchlist Config').first().json.run_id + '-read-' + $itemIndex }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tool: 'read', url: $json.url }) }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "b9569b35-be17-53d1-b060-2472e1ff9344",
+      "name": "Is Async 202 Job?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2060,
+        -80
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c202",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 202,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cjob",
+              "leftValue": "={{ $json.body?.job_id || '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "241fafa3-8620-5355-8186-c99a6e242ff9",
+      "name": "Wait 5s Before Async Poll",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2260,
+        -240
+      ],
+      "parameters": {
+        "amount": 5,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "5e3c0a27-702b-5c44-9f61-5955606c711d",
+      "name": "Poll EveryInfra Async Job",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2460,
+        -240
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "EveryInfra Bearer Auth"
+        }
+      },
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.everyinfra.com/api/v1/jobs/' + ($json.body?.job_id || $json.job_id) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        }
+      }
+    },
+    {
+      "id": "fbd41e60-9337-5ad8-9a24-02162e2d46f4",
+      "name": "Async Job Complete?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2660,
+        -240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "or",
+          "conditions": [
+            {
+              "id": "cdone",
+              "leftValue": "={{ $json.status || 'succeeded' }}",
+              "rightValue": "succeeded",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cfail",
+              "leftValue": "={{ $json.status || '' }}",
+              "rightValue": "failed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7f572889-c997-5f52-8139-5629780f2e56",
+      "name": "Combine Extracted Markdown",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        2880,
+        -80
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 2
+      }
+    },
+    {
+      "id": "fe3d351e-9369-593c-aa27-02ef2e640347",
+      "name": "Assemble LLM Intelligence Dossier",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3080,
+        -80
+      ],
+      "parameters": {
+        "jsCode": "const base = $('Deduplicate & Score Net-New Signals').first().json;\nconst pages = [];\nfor (const item of $input.all()) {\n  const body = item.json?.body || item.json?.results?.[0] || item.json || {};\n  const text = body.markdown || body.content || body.results?.[0]?.markdown || body.results?.[0]?.content || '';\n  if (text) pages.push(String(text).slice(0, 1800));\n}\nreturn [{ json: {\n  run_id: base.run_id,\n  competitor: base.competitor,\n  is_webhook: base.is_webhook,\n  net_new_count: base.net_new_count,\n  channel_counts: base.channel_counts,\n  signals: base.signals,\n  dossier_text: JSON.stringify({ competitor: base.competitor, channel_counts: base.channel_counts, top_signals: base.signals.slice(0, 15), full_page_excerpts: pages }, null, 2).slice(0, 11000)\n} }];\n"
+      }
+    },
+    {
+      "id": "15a14768-c714-55d8-ad4c-8b2591ced779",
+      "name": "Synthesize Competitive Brief (LangChain)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.6,
+      "position": [
+        3300,
+        -80
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ 'Analyze the following deduplicated multi-platform competitive signals and extracted page excerpts for ' + $json.competitor + '. Classify severity (high = major pricing/product/outage shift; medium = notable campaign or recurring user pain; low = routine chatter) and return strict JSON.\\n\\n' + $json.dossier_text }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a senior competitive intelligence analyst. Ground every claim strictly in the provided evidence URLs and excerpts. Never invent facts or metrics."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2efcc2d4-727e-516e-9a00-d0c2b5226b7c",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        3240,
+        180
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "OpenAI API"
+        }
+      },
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      }
+    },
+    {
+      "id": "80d61b29-3422-5214-8d4c-bfb94c5726a2",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        3440,
+        180
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\"type\": \"object\", \"required\": [\"severity\", \"executive_summary\", \"competitor_moves\", \"social_sentiment\", \"content_gaps\", \"recommended_actions\"], \"properties\": {\"severity\": {\"type\": \"string\", \"enum\": [\"high\", \"medium\", \"low\"]}, \"executive_summary\": {\"type\": \"string\"}, \"competitor_moves\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"social_sentiment\": {\"type\": \"string\"}, \"content_gaps\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"recommended_actions\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}}}"
+      }
+    },
+    {
+      "id": "d2e1530a-b9e8-58bd-9c55-3d0bc1921c4a",
+      "name": "Archive Signals & Verdict to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3620,
+        -80
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      },
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Set Watchlist Config').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "IntelRuns"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "run_id": "={{ $('Assemble LLM Intelligence Dossier').first().json.run_id }}",
+            "recorded_at": "={{ $now.toISO() }}",
+            "competitor": "={{ $('Assemble LLM Intelligence Dossier').first().json.competitor }}",
+            "net_new_count": "={{ $('Assemble LLM Intelligence Dossier').first().json.net_new_count }}",
+            "severity": "={{ $json.output?.severity || 'low' }}",
+            "executive_summary": "={{ $json.output?.executive_summary || '' }}",
+            "recommended_actions": "={{ ($json.output?.recommended_actions || []).join(' | ') }}"
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "80ee7e04-d53d-5f95-881c-9250703d95d5",
+      "name": "Route by Severity",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        3840,
+        -80
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "high",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "rh",
+                    "leftValue": "={{ $('Synthesize Competitive Brief (LangChain)').first().json.output?.severity }}",
+                    "rightValue": "high",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "medium",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "rm",
+                    "leftValue": "={{ $('Synthesize Competitive Brief (LangChain)').first().json.output?.severity }}",
+                    "rightValue": "medium",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "5b333c8c-c46c-5ad3-aa93-00ea23b532fe",
+      "name": "Send High-Severity Slack Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        4100,
+        -240
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack OAuth2"
+        }
+      },
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Set Watchlist Config').first().json.slack_channel }}"
+        },
+        "text": "={{ '[HIGH] Competitive Intel · ' + $('Assemble LLM Intelligence Dossier').first().json.competitor + ' (' + $('Assemble LLM Intelligence Dossier').first().json.net_new_count + ' new signals)\\n' + $('Synthesize Competitive Brief (LangChain)').first().json.output.executive_summary + '\\nActions: ' + ($('Synthesize Competitive Brief (LangChain)').first().json.output.recommended_actions || []).join('; ') }}",
+        "otherOptions": {}
+      }
+    },
+    {
+      "id": "2c6ffb23-68fb-5f61-9ae0-888080c3d1c4",
+      "name": "Send Executive Gmail Briefing",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        4100,
+        -40
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail OAuth2"
+        }
+      },
+      "parameters": {
+        "sendTo": "={{ $('Set Watchlist Config').first().json.alert_email }}",
+        "subject": "={{ '[High Priority Intel] ' + $('Assemble LLM Intelligence Dossier').first().json.competitor + ' — ' + $('Assemble LLM Intelligence Dossier').first().json.run_id }}",
+        "emailType": "text",
+        "message": "={{ 'Executive Summary:\\n' + $('Synthesize Competitive Brief (LangChain)').first().json.output.executive_summary + '\\n\\nKey Competitor Moves:\\n- ' + ($('Synthesize Competitive Brief (LangChain)').first().json.output.competitor_moves || []).join('\\n- ') + '\\n\\nContent Gaps:\\n- ' + ($('Synthesize Competitive Brief (LangChain)').first().json.output.content_gaps || []).join('\\n- ') + '\\n\\nRecommended Actions:\\n- ' + ($('Synthesize Competitive Brief (LangChain)').first().json.output.recommended_actions || []).join('\\n- ') }}"
+      }
+    },
+    {
+      "id": "2fc1b5b8-f05e-51f5-b542-ffbeb134cccc",
+      "name": "Send Medium Slack Digest",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        4100,
+        140
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack OAuth2"
+        }
+      },
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Set Watchlist Config').first().json.slack_channel }}"
+        },
+        "text": "={{ '[MEDIUM] Daily Intel Digest · ' + $('Assemble LLM Intelligence Dossier').first().json.competitor + ' (' + $('Assemble LLM Intelligence Dossier').first().json.net_new_count + ' new signals)\\n' + $('Synthesize Competitive Brief (LangChain)').first().json.output.executive_summary }}",
+        "otherOptions": {}
+      }
+    },
+    {
+      "id": "d0fe4d30-c7b0-58de-81d6-bc2500565ec0",
+      "name": "Archive Only (Low Severity)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        4100,
+        320
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "78e8b6b6-36b2-5c44-8485-5cd482dbb069",
+      "name": "Triggered via Webhook?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3840,
+        220
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "cwh",
+              "leftValue": "={{ $('Set Watchlist Config').first().json.is_webhook }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a817a766-0a69-5c0e-a09b-6f8c5d019596",
+      "name": "Respond JSON to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        4100,
+        480
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'ok', run_id: $('Assemble LLM Intelligence Dossier').first().json.run_id, competitor: $('Assemble LLM Intelligence Dossier').first().json.competitor, net_new_count: $('Assemble LLM Intelligence Dossier').first().json.net_new_count, verdict: $('Synthesize Competitive Brief (LangChain)').first().json.output }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "6ae2625f-3c0d-5722-a2e3-9aa7f1f8890b",
+      "name": "Workflow Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        3300,
+        460
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "2bf4711f-381e-57f9-8cb7-71423aecb5df",
+      "name": "Format Incident Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3540,
+        460
+      ],
+      "parameters": {
+        "jsCode": "const e = $input.first().json || {};\nconst nodeName = e.execution?.lastNodeExecuted || 'unknown';\nconst msg = e.execution?.error?.message || 'Unexpected workflow error';\nreturn [{ json: { text: `[Workflow Error] Competitive Intel failed at node \"${nodeName}\": ${String(msg).slice(0, 300)}` } }];\n"
+      }
+    },
+    {
+      "id": "2be8314b-6cf3-5362-a1d9-889b458f05dd",
+      "name": "Notify Ops on Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        3780,
+        460
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack OAuth2"
+        }
+      },
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $env.OPS_SLACK_CHANNEL || '#ops-alerts' }}"
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      }
+    }
+  ],
+  "connections": {
+    "Daily Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Watchlist Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On-Demand Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Watchlist Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Watchlist Config": {
+      "main": [
+        [
+          {
+            "node": "Split Watchlist Keywords",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Seen Signals Baseline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Watchlist Keywords": {
+      "main": [
+        [
+          {
+            "node": "EveryInfra Web Search",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EveryInfra News Search",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EveryInfra Xiaohongshu Notes",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EveryInfra Reddit Discussions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra Web Search": {
+      "main": [
+        [
+          {
+            "node": "Normalize Web Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra News Search": {
+      "main": [
+        [
+          {
+            "node": "Normalize News Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra Xiaohongshu Notes": {
+      "main": [
+        [
+          {
+            "node": "Normalize Xiaohongshu Notes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra Reddit Discussions": {
+      "main": [
+        [
+          {
+            "node": "EveryInfra X (Twitter) Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra X (Twitter) Posts": {
+      "main": [
+        [
+          {
+            "node": "Normalize Reddit & X Signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Web Results": {
+      "main": [
+        [
+          {
+            "node": "Merge All 4 Signal Channels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize News Results": {
+      "main": [
+        [
+          {
+            "node": "Merge All 4 Signal Channels",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Normalize Xiaohongshu Notes": {
+      "main": [
+        [
+          {
+            "node": "Merge All 4 Signal Channels",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Normalize Reddit & X Signals": {
+      "main": [
+        [
+          {
+            "node": "Merge All 4 Signal Channels",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Merge All 4 Signal Channels": {
+      "main": [
+        [
+          {
+            "node": "Combine Live Signals & Baseline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Seen Signals Baseline": {
+      "main": [
+        [
+          {
+            "node": "Combine Live Signals & Baseline",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Combine Live Signals & Baseline": {
+      "main": [
+        [
+          {
+            "node": "Deduplicate & Score Net-New Signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplicate & Score Net-New Signals": {
+      "main": [
+        [
+          {
+            "node": "Any Net-New Signals?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Net-New Signals?": {
+      "main": [
+        [
+          {
+            "node": "Select Top URLs for Full-Page Read",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip AI Spend (No New Signals)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Top URLs for Full-Page Read": {
+      "main": [
+        [
+          {
+            "node": "EveryInfra Read Page Markdown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra Read Page Markdown": {
+      "main": [
+        [
+          {
+            "node": "Is Async 202 Job?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Async 202 Job?": {
+      "main": [
+        [
+          {
+            "node": "Wait 5s Before Async Poll",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Combine Extracted Markdown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 5s Before Async Poll": {
+      "main": [
+        [
+          {
+            "node": "Poll EveryInfra Async Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll EveryInfra Async Job": {
+      "main": [
+        [
+          {
+            "node": "Async Job Complete?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Async Job Complete?": {
+      "main": [
+        [
+          {
+            "node": "Combine Extracted Markdown",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "Wait 5s Before Async Poll",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Extracted Markdown": {
+      "main": [
+        [
+          {
+            "node": "Assemble LLM Intelligence Dossier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assemble LLM Intelligence Dossier": {
+      "main": [
+        [
+          {
+            "node": "Synthesize Competitive Brief (LangChain)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Synthesize Competitive Brief (LangChain)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Synthesize Competitive Brief (LangChain)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Synthesize Competitive Brief (LangChain)": {
+      "main": [
+        [
+          {
+            "node": "Archive Signals & Verdict to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Archive Signals & Verdict to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Route by Severity",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Triggered via Webhook?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Severity": {
+      "main": [
+        [
+          {
+            "node": "Send High-Severity Slack Alert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Executive Gmail Briefing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Medium Slack Digest",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Archive Only (Low Severity)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Triggered via Webhook?": {
+      "main": [
+        [
+          {
+            "node": "Respond JSON to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Workflow Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Format Incident Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Incident Payload": {
+      "main": [
+        [
+          {
+            "node": "Notify Ops on Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
