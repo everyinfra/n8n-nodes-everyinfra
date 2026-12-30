@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/everyinfra/n8n-nodes-everyinfra/main/assets/d1-n8n-nodes-everyinfra-banner-1280x640-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/everyinfra/n8n-nodes-everyinfra/main/assets/d1-n8n-nodes-everyinfra-banner-1280x640-light.png">
-    <img alt="n8n-nodes-everyinfra — Verified n8n Community Node & AI Agent Tool for 183 platforms (1,872 Data APIs) & 17 AI search tools" src="https://raw.githubusercontent.com/everyinfra/n8n-nodes-everyinfra/main/assets/d1-n8n-nodes-everyinfra-banner-1280x640-light.png" width="100%">
+    <img alt="n8n-nodes-everyinfra — Verified n8n Community Node & AI Agent Tool for 184 platforms (1,903 Data APIs) & 17 AI search tools" src="https://raw.githubusercontent.com/everyinfra/n8n-nodes-everyinfra/main/assets/d1-n8n-nodes-everyinfra-banner-1280x640-light.png" width="100%">
   </picture>
 </p>
 
@@ -17,7 +17,7 @@
 
 Official [EveryInfra](https://everyinfra.com/en/docs?ref=d1-n8n-readme-b1) community node & **AI Agent Tool** for [n8n](https://n8n.io).
 
-Collect structured public data from **183 platforms (1,872 Data APIs across 11 categories)**, extract **platform-native video transcripts**, and run **17 AI search tools** behind one API key — pay-as-you-go USD starting at **$0.56 per 1,000 requests** with per-key USD spend caps and RPM limits.
+Collect structured public data from **184 platforms (1,903 Data APIs across 11 categories)**, extract **platform-native video transcripts**, and run **17 AI search tools** behind one API key — pay-as-you-go USD starting at **$0.56 per 1,000 requests** with per-key USD spend caps and RPM limits.
 
 > **Fastest start (no sign-up)**: Buy a live Bearer API key from **$10 USD** with zero registration at **[everyinfra.com/en/prepaid](https://everyinfra.com/en/prepaid?ref=d1-payfirst-n8n-b1)** (or programmatically via `POST /api/v1/prepaid-keys` in **[everyinfra.com/auth.md](https://everyinfra.com/auth.md)**).
 
@@ -26,7 +26,7 @@ Collect structured public data from **183 platforms (1,872 Data APIs across 11 c
 - **Zero-JSON Quick Platform Presets (Top 16 Platforms incl. Xiaohongshu & Pinduoduo)**: Built-in form inputs for Xiaohongshu (RedNote), **Pinduoduo (拼多多 — search, reviews, 10B subsidy_check, shop_info, trending; see [Pinduoduo API](https://everyinfra.com/en/pinduoduo-api?ref=d1-pdd-wf-b1))**, Douyin, TikTok, TikTok Shop, YouTube, Instagram, Amazon, Shopee, Alibaba 1688, Taobao, X (Twitter), Reddit, LinkedIn Jobs, Google Maps business listings, ChatGPT & Perplexity citations.
 - **Platform-Native Video Transcripts (9 Platforms)**: Dedicated per-platform endpoints for `youtube/transcript`, `tiktok/transcript`, `douyin/transcript`, `bilibili/subtitles`, `twitter/video_transcript`, `reddit/post_transcript`, `facebook/post_transcript`, `linkedin/transcript`, and `youku/transcript` — from **$0.56/1K** native captions and **$2.50/1K min** long-video ASR.
 - **AI Agent Tool Ready (`usableAsTool: true`)**: Plug directly into n8n's AI Agent node (n8n `1.79.0+` with `N8N_COMMUNITY_PACKAGES_ALLOW_TOOL_USAGE=true`).
-- **Live 182-Platform Catalog Dropdown**: Dynamically fetches all 183 platforms via `GET /api/v1/social/catalog` inside n8n.
+- **Live 182-Platform Catalog Dropdown**: Dynamically fetches all 184 platforms via `GET /api/v1/social/catalog` inside n8n.
 - **Built-In Async Polling & Overnight Backoff**: Automatically polls `GET /api/v1/jobs/{job_id}` for long-running AI search / deep scraping jobs, retries transient `429/502/503/504` errors with exponential backoff (`2s -> 5s -> 12s`), and sends an `Idempotency-Key` header to prevent duplicate charges.
 
 ## Installation
@@ -36,7 +36,7 @@ Collect structured public data from **183 platforms (1,872 Data APIs across 11 c
 3. Get an instant no-signup API key from **$10 USD** at [everyinfra.com/en/prepaid](https://everyinfra.com/en/prepaid?ref=d1-payfirst-n8n-b1) (or create one in the [EveryInfra Console](https://everyinfra.com/app?ref=d1-n8n-cred-b1&ui_locales=en)).
 4. In n8n, add an **EveryInfra API** credential and paste your key.
 
-> **Using n8n Cloud without Community Nodes?** Import any of our native HTTP Request templates or connect our hosted Remote MCP server (`https://everyinfra.com/mcp`, docs at [everyinfra.com/en/mcp-server](https://everyinfra.com/en/mcp-server?ref=d1-n8n-mcp-b1)).
+> **Using n8n Cloud without Community Nodes?** Import any of our native HTTP Request templates or connect our hosted Remote MCP server (`https://api.everyinfra.com/mcp`, docs at [everyinfra.com/en/mcp-server](https://everyinfra.com/en/mcp-server?ref=d1-n8n-mcp-b1)).
 
 ## Resources & Operations
 
@@ -44,7 +44,7 @@ Collect structured public data from **183 platforms (1,872 Data APIs across 11 c
 |---|---|---|
 | **Quick Platform Preset** | Zero-JSON forms for 17 high-demand actions across Top 15 platforms | From `$0.56 / 1K` calls |
 | **Video Transcript (By Platform)** | Per-platform transcript/subtitle extraction across 9 video platforms | `$0.56 / 1K` native captions; `$2.50 / 1K min` long-video ASR |
-| **Data (All 183 Platforms)** | Live platform dropdown + call any of 1,872 structured Data APIs or inspect catalog | Transparent per-capability USD pricing ([Pricing](https://everyinfra.com/en/pricing?ref=d1-n8n-price-b1)) |
+| **Data (All 184 Platforms)** | Live platform dropdown + call any of 1,903 structured Data APIs or inspect catalog | Transparent per-capability USD pricing ([Pricing](https://everyinfra.com/en/pricing?ref=d1-n8n-price-b1)) |
 | **Web Search (17 Tools)** | `web`, `deep`, `news`, `forum`, `scholar`, `shopping`, `places`, `semantic`, `crosscheck`, `read`, `map`, `crawl`, and more | Pay-as-you-go USD |
 | **Account** | Check current USD balance, rate limit, and 24-hour usage | Free (`$0`) |
 
