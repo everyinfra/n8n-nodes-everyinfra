@@ -8,6 +8,7 @@
 
 # n8n-nodes-everyinfra
 
+[![n8n Official Verified Node Partner](https://img.shields.io/badge/n8n-Verified%20Node%20Partner-EA4B71?style=flat-square&logo=n8n&logoColor=white)](https://badges.n8n.io/954ad268-fdc3-4491-8810-1a9c19dab55f)
 [![npm version](https://img.shields.io/npm/v/n8n-nodes-everyinfra?style=flat-square&color=EA4B71)](https://www.npmjs.com/package/n8n-nodes-everyinfra)
 [![Official Chrome Extension](https://img.shields.io/badge/Chrome_Extension-Page_Data_to_JSON_%26_MCP-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/gnmkblkcbedikacekhcbjklafgdifknk)
 [![Cloud CLI](https://img.shields.io/badge/Cloud_CLI-@everyinfra/cli-0F766E?style=flat-square)](https://github.com/everyinfra/everyinfra-cli)
@@ -100,6 +101,8 @@ Import directly in n8n via **Workflow -> Import from File**:
 21. [`21-competitor-social-ai-search-intelligence-verified-node.json`](./templates/21-competitor-social-ai-search-intelligence-verified-node.json) — **48-Node Multi-Platform Competitor Social & AI Search Intelligence (Verified EveryInfra Node)**: Same production architecture powered by 5 Verified `n8n-nodes-everyinfra` nodes ([Docs](https://everyinfra.com/en/docs?ref=d1-n8n-intel-b2))
 
 ## Links
+
+- Official n8n Verified Node Partner Badge: [badges.n8n.io/954ad268-fdc3-4491-8810-1a9c19dab55f](https://badges.n8n.io/954ad268-fdc3-4491-8810-1a9c19dab55f)
 
 - API Documentation: [everyinfra.com/en/docs](https://everyinfra.com/en/docs?ref=d1-n8n-docs-b1)
 - Pricing (USD): [everyinfra.com/en/pricing](https://everyinfra.com/en/pricing?ref=d1-n8n-price-b1)
