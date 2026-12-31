@@ -26,7 +26,7 @@ Collect structured public data from **184 platforms (1,913 Data APIs across 11 c
 - **Zero-JSON Quick Platform Presets (Top 16 Platforms incl. Xiaohongshu & Pinduoduo)**: Built-in form inputs for Xiaohongshu (RedNote), **Pinduoduo (拼多多 — search, reviews, 10B subsidy_check, shop_info, trending; see [Pinduoduo API](https://everyinfra.com/en/pinduoduo-api?ref=d1-pdd-wf-b1))**, Douyin, TikTok, TikTok Shop, YouTube, Instagram, Amazon, Shopee, Alibaba 1688, Taobao, X (Twitter), Reddit, LinkedIn Jobs, Google Maps business listings, ChatGPT & Perplexity citations.
 - **Platform-Native Video Transcripts (9 Platforms)**: Dedicated per-platform endpoints for `youtube/transcript`, `tiktok/transcript`, `douyin/transcript`, `bilibili/subtitles`, `twitter/video_transcript`, `reddit/post_transcript`, `facebook/post_transcript`, `linkedin/transcript`, and `youku/transcript` — from **$0.56/1K** native captions and **$2.50/1K min** long-video ASR.
 - **AI Agent Tool Ready (`usableAsTool: true`)**: Plug directly into n8n's AI Agent node (n8n `1.79.0+` with `N8N_COMMUNITY_PACKAGES_ALLOW_TOOL_USAGE=true`).
-- **Live 182-Platform Catalog Dropdown**: Dynamically fetches all 184 platforms via `GET /api/v1/social/catalog` inside n8n.
+- **Live 184-Platform Catalog Dropdown**: Dynamically fetches all 184 platforms via `GET /api/v1/social/catalog` inside n8n.
 - **Built-In Async Polling & Overnight Backoff**: Automatically polls `GET /api/v1/jobs/{job_id}` for long-running AI search / deep scraping jobs, retries transient `429/502/503/504` errors with exponential backoff (`2s -> 5s -> 12s`), and sends an `Idempotency-Key` header to prevent duplicate charges.
 
 ## Installation
@@ -69,7 +69,7 @@ Built for agencies, growth teams, and solo builders who turn live public web dat
 | **MM-02 · Competitor Ad Spy Radar** | Track live `facebook/ads` creatives & TikTok Shop winners into Sheets/Slack | `Data -> Call` (`facebook/ads`, `facebook/advertiser_search`) | `$0.0009–$0.0118/call` (replaces `$100–$300/mo` tools) |
 | **MM-03 · E-Commerce Review Gaps & Arbitrage** | Compare 1688 (`alibaba1688`) vs Amazon / TikTok Shop & mine 1–3 star reviews | Templates `#01`, `#07`, `#09` | From `$0.56/1K` |
 | **MM-04 · 24/7 Viral Creator & Caption Monitor** | Auto-pull transcripts & engagement spikes across YouTube, TikTok, Douyin & Xiaohongshu | Templates `#02`, `#03`, `#05`, `#08`, `#12` | `$0.56/1K` native captions (`$2.50/1K min` ASR) |
-| **MM-06 · 95%+ Margin AI Agency Stack** | Package recurring competitor/GEO/lead workflows for retainers with per-key spend caps | `n8n-nodes-everyinfra@0.2.5` + Templates `#11`, `#16`–`#19` | `<$20/mo` API cost per typical client |
+| **MM-06 · 95%+ Margin AI Agency Stack** | Package recurring competitor/GEO/lead workflows for retainers with per-key spend caps | `n8n-nodes-everyinfra@0.2.12` + Templates `#11`, `#16`–`#19` | `<$20/mo` API cost per typical client |
 
 ## Bundled Workflow Templates (`templates/`)
 
@@ -99,6 +99,16 @@ Import directly in n8n via **Workflow -> Import from File**:
 19. [`19-twitterapi-io-410-dropin-x-intelligence-pipeline.json`](./templates/19-twitterapi-io-410-dropin-x-intelligence-pipeline.json) — X (Twitter) live competitor & sentiment intelligence workflow ([X API](https://everyinfra.com/en/twitter-api?ref=d1-n8n-x-b1))
 20. [`20-competitor-social-ai-search-intelligence-builtin.json`](./templates/20-competitor-social-ai-search-intelligence-builtin.json) — **48-Node Multi-Platform Competitor Social & AI Search Intelligence (Pure Built-In Nodes)**: Dual Schedule/Webhook triggers, 4 parallel EveryInfra sources (Web, News, Xiaohongshu, Reddit/X), Sheets historical dedup + LLM cost gate, async `HTTP 202` `tool: read` polling loop, LangChain structured JSON scoring, and 3-way Slack/Gmail/Sheets routing ([Docs](https://everyinfra.com/en/docs?ref=d1-n8n-intel-b1))
 21. [`21-competitor-social-ai-search-intelligence-verified-node.json`](./templates/21-competitor-social-ai-search-intelligence-verified-node.json) — **48-Node Multi-Platform Competitor Social & AI Search Intelligence (Verified EveryInfra Node)**: Same production architecture powered by 5 Verified `n8n-nodes-everyinfra` nodes ([Docs](https://everyinfra.com/en/docs?ref=d1-n8n-intel-b2))
+
+### Ready-to-Import n8n (`@0.2.12`) & Make.com Blueprints (Google CSE 2027 / TikTok Ad Library / Shopify)
+
+One-click download & import into n8n (**Workflows -> Import from File**) or Make (**Scenarios -> More -> Import Blueprint**) — aligned with **184 platforms / 1,913 Data & SEO/GEO APIs + 17 AI search tools** (`Failed synchronous calls are not charged`):
+
+| Use Case | Endpoint Pricing (USD) | n8n (`@0.2.12`) Workflow | Make.com Blueprint |
+|---|---|---|---|
+| **Google CSE 2027 Sunset + SerpApi Failover** | `$0.694/1K` (`/api/v1/search`) | [View](./templates/n8n-google-cse-2027-replacement-serpapi-fallback.json) · [Raw Download](https://raw.githubusercontent.com/everyinfra/n8n-nodes-everyinfra/main/templates/n8n-google-cse-2027-replacement-serpapi-fallback.json) | [View](./templates/make-google-cse-2027-replacement-serpapi-fallback.blueprint.json) · [Raw Download](https://raw.githubusercontent.com/everyinfra/n8n-nodes-everyinfra/main/templates/make-google-cse-2027-replacement-serpapi-fallback.blueprint.json) |
+| **TikTok Ad Library Competitor Radar** | `$0.64/1K` (`ad_library_search`) / `$0.96/1K` (`_detail`) | [View](./templates/n8n-tiktok-ad-library-competitor-radar.json) · [Raw Download](https://raw.githubusercontent.com/everyinfra/n8n-nodes-everyinfra/main/templates/n8n-tiktok-ad-library-competitor-radar.json) | [View](./templates/make-tiktok-ad-library-competitor-radar.blueprint.json) · [Raw Download](https://raw.githubusercontent.com/everyinfra/n8n-nodes-everyinfra/main/templates/make-tiktok-ad-library-competitor-radar.blueprint.json) |
+| **External Shopify Store & SKU Price Monitor** | `$0.67/1K` (`products` / `search` / `product_detail`) | [View](./templates/n8n-shopify-store-sku-price-monitor.json) · [Raw Download](https://raw.githubusercontent.com/everyinfra/n8n-nodes-everyinfra/main/templates/n8n-shopify-store-sku-price-monitor.json) | [View](./templates/make-shopify-store-sku-price-monitor.blueprint.json) · [Raw Download](https://raw.githubusercontent.com/everyinfra/n8n-nodes-everyinfra/main/templates/make-shopify-store-sku-price-monitor.blueprint.json) |
 
 ## Links
 

@@ -1,0 +1,385 @@
+{
+  "name": "EveryInfra — TikTok Ad Library Competitor Creative Radar ($0.64/1K)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## TikTok Ad Library Competitor Radar (Sync, $0.64/1K)\n\n- **Verified Node**: `n8n-nodes-everyinfra@0.2.12` (`184` platforms / `1,913` capabilities + `17` AI search tools)\n- **Pricing**: `tiktok/ad_library_search` **$0.64 / 1K** (12 ads/page = $0.053/1K ads, 2.94x cheaper than ScrapeCreators $1.88/1K, $0/mo vs Foreplay $99-$175/mo); `tiktok/ad_library_detail` **$0.96 / 1K**\n- **Billing Guarantee**: **Failed synchronous calls are not charged**\n- **Docs & Free Key**: https://everyinfra.com/en/tiktok-api/ad_library_search?ref=d3-tpl-new10-1231&utm_source=n8n_template&utm_medium=hf_repo&utm_campaign=d3-tpl · Signup: https://everyinfra.com/app?ref=d3-tpl-new10-1231&ui_locales=en\n\n### Honest Boundaries\n1. `ad_library_search` returns up to 12 ads/page across a 200-page cap (2,400 ads max).\n2. Outputs clean REST JSON only (no hosted Foreplay-style visual swipe-file board UI).",
+        "height": 420,
+        "width": 520,
+        "color": 4
+      },
+      "id": "st-tt-0",
+      "name": "Overview & Honest Boundaries",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -620,
+        -140
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "n-tt-man",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "n-tt-sch",
+      "name": "Daily Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -60,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "t1",
+              "name": "keywords",
+              "type": "array",
+              "value": "={{ ['skincare', 'ai writing tool'] }}"
+            },
+            {
+              "id": "t2",
+              "name": "max_detail_ads",
+              "type": "number",
+              "value": 3
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n-tt-cfg",
+      "name": "Set Competitor Ad Keywords",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        160,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "keywords",
+        "include": "allOtherFields",
+        "options": {
+          "destinationFieldName": "keyword"
+        }
+      },
+      "id": "n-tt-split",
+      "name": "Split Keywords",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        360,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "data",
+        "operation": "call",
+        "platform": "tiktok",
+        "action": "ad_library_search",
+        "params": "={{ JSON.stringify({ keyword: $json.keyword }) }}",
+        "reliabilityOptions": {
+          "executionMode": "auto",
+          "enableRetry": true,
+          "sendIdempotencyKey": true,
+          "pollIntervalSecs": 3,
+          "timeoutSecs": 120
+        }
+      },
+      "id": "n-tt-search",
+      "name": "EveryInfra TikTok Ad Library Search ($0.64/1K)",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [
+        600,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_EVERYINFRA_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const maxDetail = Number($('Set Competitor Ad Keywords').first()?.json?.max_detail_ads || 3);\nconst picked = [];\nconst seen = new Set();\nfor (const item of $input.all()) {\n  const rows = item.json?.results || item.json?.data?.results || [];\n  if (!Array.isArray(rows)) continue;\n  for (const r of rows) {\n    const adId = String(r.id || r.ad_id || '').trim();\n    if (!adId || seen.has(adId)) continue;\n    seen.add(adId);\n    picked.push({\n      json: {\n        ad_id: adId,\n        advertiser: r.advertiser_name || r.advertiser || '',\n        first_shown_date: r.first_shown_date || '',\n      }\n    });\n    if (picked.length >= maxDetail) break;\n  }\n  if (picked.length >= maxDetail) break;\n}\nreturn picked.length ? picked : [{ json: { ad_id: '', empty_notice: 'No ads matched; adjust keyword or check region.' } }];"
+      },
+      "id": "n-tt-extract",
+      "name": "Select Top Ad IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        860,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-id",
+              "leftValue": "={{ $json.ad_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "n-tt-if",
+      "name": "Has Valid Ad ID",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1080,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "data",
+        "operation": "call",
+        "platform": "tiktok",
+        "action": "ad_library_detail",
+        "params": "={{ JSON.stringify({ id: $json.ad_id }) }}",
+        "reliabilityOptions": {
+          "executionMode": "auto",
+          "enableRetry": true,
+          "sendIdempotencyKey": true,
+          "pollIntervalSecs": 3,
+          "timeoutSecs": 120
+        }
+      },
+      "id": "n-tt-detail",
+      "name": "EveryInfra TikTok Ad Library Detail ($0.96/1K)",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        40
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_EVERYINFRA_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((i) => i.json);\nreturn [{ json: { analyzed_ads: rows.length, billing_note: 'Failed synchronous calls are not charged', docs: 'https://everyinfra.com/en/tiktok-api/ad_library_search?ref=d3-tpl-new10-1231&utm_source=n8n_template&utm_medium=hf_repo&utm_campaign=d3-tpl', details: rows } }];"
+      },
+      "id": "n-tt-digest",
+      "name": "Compile Competitor Ad Brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        40
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "n-tt-err",
+      "name": "Workflow Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "error_message",
+              "type": "string",
+              "value": "={{ $json.execution?.error?.message || 'TikTok Ad Library pipeline error' }}"
+            },
+            {
+              "id": "e2",
+              "name": "billing_note",
+              "type": "string",
+              "value": "Failed synchronous calls are not charged"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n-tt-errset",
+      "name": "Capture Ad Radar Error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        160,
+        380
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Competitor Ad Keywords",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Competitor Ad Keywords",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Competitor Ad Keywords": {
+      "main": [
+        [
+          {
+            "node": "Split Keywords",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Keywords": {
+      "main": [
+        [
+          {
+            "node": "EveryInfra TikTok Ad Library Search ($0.64/1K)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra TikTok Ad Library Search ($0.64/1K)": {
+      "main": [
+        [
+          {
+            "node": "Select Top Ad IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Top Ad IDs": {
+      "main": [
+        [
+          {
+            "node": "Has Valid Ad ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Valid Ad ID": {
+      "main": [
+        [
+          {
+            "node": "EveryInfra TikTok Ad Library Detail ($0.96/1K)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "EveryInfra TikTok Ad Library Detail ($0.96/1K)": {
+      "main": [
+        [
+          {
+            "node": "Compile Competitor Ad Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Capture Ad Radar Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "everyinfra"
+    },
+    {
+      "name": "tiktok-ad-library"
+    },
+    {
+      "name": "competitor-intel"
+    }
+  ]
+}

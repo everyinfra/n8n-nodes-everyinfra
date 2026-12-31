@@ -1,0 +1,443 @@
+{
+  "name": "EveryInfra — Google CSE 2027 Drop-In Replacement & SerpApi Failover Search",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Google CSE (Jan 1, 2027 Sunset) & SerpApi Failover Search Pipeline\n\n- **Verified Node**: `n8n-nodes-everyinfra@0.2.12` (`184` platforms / `1,913` capabilities + `17` AI search tools)\n- **Endpoint**: `POST https://api.everyinfra.com/api/v1/search` (`web` & `news`, **$0.694 / 1K**, zero CX ID, zero monthly fee)\n- **Billing Guarantee**: **Failed synchronous calls are not charged**\n- **Docs & Instant Key**: https://everyinfra.com/en/alternatives/google-custom-search?ref=d3-tpl-new10-1231&utm_source=n8n_template&utm_medium=hf_repo&utm_campaign=d3-tpl · Free Account: https://everyinfra.com/app?ref=d3-tpl-new10-1231&ui_locales=en\n\n### Honest Boundaries\n1. Pay-as-you-go `$0.694/1K` does not include legacy CSE's free 100 queries/day tier.\n2. Vertex AI Search fits closed <=50-domain internal sites; EveryInfra fits open full-web search + Markdown.",
+        "height": 420,
+        "width": 520,
+        "color": 4
+      },
+      "id": "st-cse-0",
+      "name": "Overview & Honest Boundaries",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -620,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cse-dropin-search",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "n-cse-wh",
+      "name": "Legacy CSE Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -60,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "n-cse-sch",
+      "name": "Daily Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -60,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "q",
+              "type": "string",
+              "value": "={{ $json.body?.q || $json.query?.q || $env.EVERYINFRA_SEARCH_QUERY || 'shopify store scraper api 2027' }}"
+            },
+            {
+              "id": "c2",
+              "name": "num",
+              "type": "number",
+              "value": "={{ Math.min(20, Math.max(1, Number($json.body?.num || $json.query?.num || 10))) }}"
+            },
+            {
+              "id": "c3",
+              "name": "gl",
+              "type": "string",
+              "value": "={{ $json.body?.gl || $json.query?.gl || 'us' }}"
+            },
+            {
+              "id": "c4",
+              "name": "hl",
+              "type": "string",
+              "value": "={{ $json.body?.hl || $json.query?.hl || 'en' }}"
+            },
+            {
+              "id": "c5",
+              "name": "is_webhook",
+              "type": "boolean",
+              "value": "={{ Boolean($json.headers) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n-cse-cfg",
+      "name": "Normalize CSE Query Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        180,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "search",
+        "operation": "search",
+        "tool": "web",
+        "searchQuery": "={{ $json.q }}",
+        "searchAdditionalFields": {
+          "num": "={{ $json.num }}",
+          "gl": "={{ $json.gl }}",
+          "hl": "={{ $json.hl }}"
+        },
+        "reliabilityOptions": {
+          "executionMode": "auto",
+          "enableRetry": true,
+          "sendIdempotencyKey": true,
+          "pollIntervalSecs": 3,
+          "timeoutSecs": 120
+        }
+      },
+      "id": "n-cse-web",
+      "name": "EveryInfra Web Search ($0.694/1K)",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [
+        440,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_EVERYINFRA_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "search",
+        "operation": "search",
+        "tool": "news",
+        "searchQuery": "={{ $('Normalize CSE Query Config').item.json.q }}",
+        "searchAdditionalFields": {
+          "num": "={{ $('Normalize CSE Query Config').item.json.num }}",
+          "gl": "={{ $('Normalize CSE Query Config').item.json.gl }}",
+          "hl": "={{ $('Normalize CSE Query Config').item.json.hl }}"
+        },
+        "reliabilityOptions": {
+          "executionMode": "auto",
+          "enableRetry": true,
+          "sendIdempotencyKey": true,
+          "pollIntervalSecs": 3,
+          "timeoutSecs": 120
+        }
+      },
+      "id": "n-cse-news",
+      "name": "Fallback: EveryInfra News Search",
+      "type": "n8n-nodes-everyinfra.everyInfra",
+      "typeVersion": 1,
+      "position": [
+        440,
+        320
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "everyInfraApi": {
+          "id": "REPLACE_WITH_EVERYINFRA_CREDENTIAL_ID",
+          "name": "EveryInfra API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first()?.json || {};\nconst rows = raw.results || raw.data?.results || raw.items || [];\nconst items = (Array.isArray(rows) ? rows : []).map((r) => {\n  const link = r.url || r.link || '';\n  let displayLink = '';\n  try { displayLink = link ? new URL(link).hostname : ''; } catch (_) {}\n  return {\n    title: r.title || r.name || '',\n    link,\n    snippet: r.snippet || r.description || r.content || '',\n    displayLink,\n  };\n}).filter((x) => x.link || x.title);\nconst docs = 'https://everyinfra.com/en/alternatives/google-custom-search?ref=d3-tpl-new10-1231&utm_source=n8n_template&utm_medium=hf_repo&utm_campaign=d3-tpl';\nreturn [{ json: { kind: 'customsearch#search', provider: 'EveryInfra', billing_note: 'Failed synchronous calls are not charged', docs, count: items.length, items } }];"
+      },
+      "id": "n-cse-fmt",
+      "name": "Format Google CSE Compatible JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-wh",
+              "leftValue": "={{ $('Normalize CSE Query Config').first().json.is_webhook }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "n-cse-if",
+      "name": "Is Webhook Request",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "n-cse-resp",
+      "name": "Respond with CSE JSON",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1220,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "status",
+              "type": "string",
+              "value": "completed"
+            },
+            {
+              "id": "s2",
+              "name": "result_count",
+              "type": "number",
+              "value": "={{ $json.count }}"
+            },
+            {
+              "id": "s3",
+              "name": "estimated_usd",
+              "type": "number",
+              "value": 0.000694
+            },
+            {
+              "id": "s4",
+              "name": "docs",
+              "type": "string",
+              "value": "https://everyinfra.com/en/alternatives/google-custom-search?ref=d3-tpl-new10-1231&utm_source=n8n_template&utm_medium=hf_repo&utm_campaign=d3-tpl"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n-cse-sum",
+      "name": "Scheduled Run Summary",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1220,
+        260
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "n-cse-err",
+      "name": "Workflow Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "error_message",
+              "type": "string",
+              "value": "={{ $json.execution?.error?.message || 'Search failover error' }}"
+            },
+            {
+              "id": "e2",
+              "name": "billing_note",
+              "type": "string",
+              "value": "Failed synchronous calls are not charged"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n-cse-errset",
+      "name": "Record Safe Error Status",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        180,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "Legacy CSE Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize CSE Query Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize CSE Query Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize CSE Query Config": {
+      "main": [
+        [
+          {
+            "node": "EveryInfra Web Search ($0.694/1K)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveryInfra Web Search ($0.694/1K)": {
+      "main": [
+        [
+          {
+            "node": "Format Google CSE Compatible JSON",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallback: EveryInfra News Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fallback: EveryInfra News Search": {
+      "main": [
+        [
+          {
+            "node": "Format Google CSE Compatible JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Google CSE Compatible JSON": {
+      "main": [
+        [
+          {
+            "node": "Is Webhook Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Webhook Request": {
+      "main": [
+        [
+          {
+            "node": "Respond with CSE JSON",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Scheduled Run Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Record Safe Error Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "everyinfra"
+    },
+    {
+      "name": "google-cse-2027"
+    },
+    {
+      "name": "serpapi-fallback"
+    }
+  ]
+}

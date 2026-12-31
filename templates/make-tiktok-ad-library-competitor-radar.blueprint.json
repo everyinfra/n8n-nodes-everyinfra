@@ -1,0 +1,102 @@
+{
+  "name": "EveryInfra — TikTok Ad Library Competitor Radar ($0.64/1K)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": true,
+        "useNewZLibDeCompress": true
+      },
+      "mapper": {
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "serializeUrl": false,
+        "method": "post",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer YOUR_EVERYINFRA_API_KEY"
+          },
+          {
+            "name": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "name": "X-EveryInfra-Ref",
+            "value": "d3-tpl-new10-1231"
+          }
+        ],
+        "bodyType": "raw",
+        "parseResponse": true,
+        "contentType": "application/json",
+        "data": "{\"platform\": \"tiktok\", \"action\": \"ad_library_search\", \"params\": {\"keyword\": \"skincare\"}, \"mode\": \"sync\"}",
+        "timeout": 60,
+        "qs": [],
+        "rejectUnauthorized": true,
+        "followRedirect": true,
+        "gzip": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        },
+        "notes": "TikTok Ad Library keyword search ($0.64/1K, 12 ads/page; Failed synchronous calls are not charged)."
+      }
+    },
+    {
+      "id": 2,
+      "module": "util:SetVariables",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "variables": [
+          {
+            "name": "results",
+            "value": "{{1.data.results}}"
+          },
+          {
+            "name": "billing_guarantee",
+            "value": "Failed synchronous calls are not charged"
+          },
+          {
+            "name": "everyinfra_docs",
+            "value": "https://everyinfra.com/en/tiktok-api/ad_library_search?ref=d3-tpl-new10-1231&utm_source=n8n_template&utm_medium=hf_repo&utm_campaign=d3-tpl"
+          }
+        ],
+        "scope": "roundtrip"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "sequential": false,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false
+    },
+    "designer": {
+      "orphans": []
+    },
+    "zone": "us2.make.com",
+    "everyinfra": {
+      "ref": "d3-tpl-new10-1231",
+      "catalogTruth": "184 platforms / 1,913 capabilities + 17 AI search tools",
+      "usdPer1k": 0.64,
+      "docsUrl": "https://everyinfra.com/en/tiktok-api/ad_library_search?ref=d3-tpl-new10-1231&utm_source=n8n_template&utm_medium=hf_repo&utm_campaign=d3-tpl",
+      "billingNote": "Failed synchronous calls are not charged"
+    }
+  }
+}
