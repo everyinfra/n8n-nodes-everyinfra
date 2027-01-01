@@ -93,7 +93,7 @@
     "zone": "us2.make.com",
     "everyinfra": {
       "ref": "d3-tpl-new10-1231",
-      "catalogTruth": "184 platforms / 1,913 capabilities + 17 AI search tools",
+      "catalogTruth": "184 platforms / 1,914 capabilities + 17 AI search tools",
       "usdPer1k": 0.694,
       "docsUrl": "https://everyinfra.com/en/alternatives/google-custom-search?ref=d3-tpl-new10-1231&utm_source=n8n_template&utm_medium=hf_repo&utm_campaign=d3-tpl",
       "billingNote": "Failed synchronous calls are not charged"
