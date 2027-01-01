@@ -1,0 +1,137 @@
+{
+  "name": "EveryInfra — Budget-Guarded Social API (max_cost_usd) & Read-Only Remote MCP Verification",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger-22",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 320]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/mcp",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}"
+      },
+      "id": "mcp-probe-22",
+      "name": "Verify Read-Only Remote MCP Tools",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 200]
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json;\nconst tools = payload?.result?.tools || [];\nconst readOnly = tools.filter((t) => t?.annotations?.readOnlyHint === true).length;\nconst nonDestructive = tools.filter((t) => t?.annotations?.destructiveHint === false).length;\nif (tools.length !== 10 || readOnly !== 9 || nonDestructive !== 10) {\n  throw new Error(`Unexpected MCP tool annotations: tools=${tools.length} readOnly=${readOnly} nonDestructive=${nonDestructive}`);\n}\nreturn [{\n  json: {\n    ok: true,\n    endpoint: 'https://api.everyinfra.com/mcp',\n    tools: tools.length,\n    readOnly,\n    nonDestructive,\n    nonReadOnlyTools: tools.filter((t) => !t?.annotations?.readOnlyHint).map((t) => t.name)\n  }\n}];"
+      },
+      "id": "mcp-assert-22",
+      "name": "Assert Read-Only MCP Contract",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [780, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.everyinfra.com/api/v1/social",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.EVERYINFRA_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "=n8n-guard-{{ $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"platform\":\"google_trends\",\"action\":\"interest_over_time\",\"params\":{\"keywords\":[\"ai agent workflow\",\"mcp server\"],\"country\":\"us\"},\"max_cost_usd\":0.02}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "guarded-social-22",
+      "name": "Guarded Social Call (max_cost_usd)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 440]
+    },
+    {
+      "parameters": {
+        "jsCode": "const resp = $input.first().json;\nconst status = Number(resp.statusCode || 0);\nconst body = resp.body || {};\nlet action = 'ok';\nlet retryable = false;\nif (status === 422) {\n  action = 'stop_max_cost_exceeded_or_invalid_param';\n} else if (status === 403) {\n  action = 'stop_key_spend_limit_or_scope_denied';\n} else if (status === 409) {\n  action = 'stop_idempotency_conflict_new_key_required';\n} else if (status === 503 || status === 429) {\n  action = 'safe_retry_with_same_idempotency_key';\n  retryable = true;\n} else if (status < 200 || status >= 300) {\n  action = 'inspect_error';\n}\nreturn [{\n  json: {\n    statusCode: status,\n    action,\n    retryable,\n    billedOnFailedSyncCall: false,\n    body\n  }\n}];"
+      },
+      "id": "classify-guard-22",
+      "name": "Classify Guardrail Status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [780, 440]
+    },
+    {
+      "parameters": {
+        "content": "## EveryInfra Budget Guardrails & Read-Only Remote MCP\n- **Pure USD** (from `$0.56 / 1,000` calls), **failed synchronous calls are not charged**.\n- **Branch A**: Verifies `POST https://api.everyinfra.com/mcp` exposes `10` fixed meta-tools (`9/10 readOnlyHint: true`, `10/10 destructiveHint: false`) with zero auth or local install.\n- **Branch B**: Calls `google_trends/interest_over_time` with `max_cost_usd: 0.02` (`HTTP 422 max_cost_exceeded` if above cap) + `Idempotency-Key` (24h dedup, `HTTP 409` on param mismatch). Provision per-client `spend_limit_usd` keys via `POST /api/v1/customer-keys` (`HTTP 403` when cap reached).\n- Set env var `EVERYINFRA_API_KEY` before running Branch B.\n- Docs: https://everyinfra.com/en/docs?ref=d1-n8n-sec-0102 | MCP: https://everyinfra.com/en/mcp-server?ref=d1-n8n-sec-0102 | Pricing: https://everyinfra.com/en/pricing?ref=d1-n8n-sec-0102",
+        "height": 230,
+        "width": 520
+      },
+      "id": "note-22",
+      "name": "Guardrails Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [200, -90]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          { "node": "Verify Read-Only Remote MCP Tools", "type": "main", "index": 0 },
+          { "node": "Guarded Social Call (max_cost_usd)", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Verify Read-Only Remote MCP Tools": {
+      "main": [
+        [
+          { "node": "Assert Read-Only MCP Contract", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Guarded Social Call (max_cost_usd)": {
+      "main": [
+        [
+          { "node": "Classify Guardrail Status", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

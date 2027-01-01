@@ -36,7 +36,46 @@ Collect structured public data from **184 platforms (1,914 Data APIs across 11 c
 3. Get an instant no-signup API key from **$10 USD** at [everyinfra.com/en/prepaid](https://everyinfra.com/en/prepaid?ref=d1-payfirst-n8n-b1) (or create one in the [EveryInfra Console](https://everyinfra.com/app?ref=d1-n8n-cred-b1&ui_locales=en)).
 4. In n8n, add an **EveryInfra API** credential and paste your key.
 
-> **Using n8n Cloud without Community Nodes?** Import any of our native HTTP Request templates or connect our hosted Remote MCP server (`https://api.everyinfra.com/mcp`, docs at [everyinfra.com/en/mcp-server](https://everyinfra.com/en/mcp-server?ref=d1-n8n-mcp-b1)).
+> **Using n8n Cloud without Community Nodes?** Import any of our native HTTP Request templates or connect our hosted Remote MCP server (`https://api.everyinfra.com/mcp`, docs at [everyinfra.com/en/mcp-server](https://everyinfra.com/en/mcp-server?ref=d1-n8n-sec-0102)).
+
+## Security, Budget Guardrails & Zero-Install Read-Only Remote MCP
+
+EveryInfra is engineered for production n8n workflows and multi-client agencies with hard USD cost controls, **pure USD billing** (from `$0.56 / 1,000` calls), and **`Failed synchronous calls are not charged`**:
+
+- **Zero-Install Read-Only Remote HTTPS MCP (`POST https://api.everyinfra.com/mcp`):** connect n8n's MCP Client Tool directly over HTTPS with zero local daemon, zero third-party wrapper package, and zero filesystem or shell access. Exposes `10` fixed meta-tools (`9/10` annotated `readOnlyHint: true`, `10/10` annotated `destructiveHint: false`; only `everyinfra_create_ticket` creates a support ticket).
+- **Per-Request Cost Ceiling (`max_cost_usd`):** pass `"max_cost_usd"` on `POST /api/v1/social` to reject any request whose estimated cost exceeds your cap pre-execution with **`HTTP 422 max_cost_exceeded`** (`$0.00` charged).
+- **Per-Client Key Spend Caps & Instant Kill Switch (`spend_limit_usd`):** provision isolated per-workflow or per-client keys via `POST /api/v1/customer-keys` (`order_id`, `customer_id`, `spend_limit_usd`) and revoke immediately via `POST /api/v1/customer-keys/{key_id}/disable`. Once a key hits its cap, further calls return **`HTTP 403`** before incurring new spend.
+- **24-Hour Idempotent Retries (`Idempotency-Key`):** safely retry transient `HTTP 503` timeouts (`$0.00` charged) without double billing; reusing the same `Idempotency-Key` with different parameters returns **`HTTP 409 idempotency_conflict`**.
+
+Verify the live read-only MCP tool annotations yourself with zero auth or installs:
+
+```bash
+curl -sS https://api.everyinfra.com/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' \
+  | python3 -c 'import sys,json; ts=json.load(sys.stdin)["result"]["tools"]; ro=sum(t["annotations"]["readOnlyHint"] for t in ts); nd=sum(not t["annotations"]["destructiveHint"] for t in ts); print(f"tools={len(ts)} readOnly={ro}/{len(ts)} nonDestructive={nd}/{len(ts)}")'
+# -> tools=10 readOnly=9/10 nonDestructive=10/10
+```
+
+Example guarded sync call (`max_cost_usd` + `Idempotency-Key`) and per-client spend-capped key provisioning (see also importable Template [`#22`](./templates/22-budget-guarded-social-and-readonly-mcp.json)):
+
+```bash
+# Guarded sync call: rejected with HTTP 422 max_cost_exceeded ($0.00) if above max_cost_usd
+curl -sS -X POST https://api.everyinfra.com/api/v1/social \
+  -H "Authorization: Bearer $EVERYINFRA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: n8n-guard-20270102-001" \
+  -d '{"platform":"google_trends","action":"interest_over_time","params":{"keywords":["ai agent workflow","mcp server"],"country":"us"},"max_cost_usd":0.02}'
+
+# Issue an isolated per-client key ($5.00 USD hard ceiling -> HTTP 403 once reached)
+curl -sS -X POST https://api.everyinfra.com/api/v1/customer-keys \
+  -H "Authorization: Bearer $EVERYINFRA_MANAGEMENT_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"order_id":"ord-n8n-client-001","customer_id":"agency-client-a","spend_limit_usd":5.0}'
+```
+
+Explore [API Docs](https://everyinfra.com/en/docs?ref=d1-n8n-sec-0102) · [MCP Server](https://everyinfra.com/en/mcp-server?ref=d1-n8n-sec-0102) · [Pricing (USD)](https://everyinfra.com/en/pricing?ref=d1-n8n-sec-0102) · [Customer Keys](https://everyinfra.com/en/customer-keys?ref=d1-n8n-sec-0102).
 
 ## Resources & Operations
 
@@ -99,6 +138,7 @@ Import directly in n8n via **Workflow -> Import from File**:
 19. [`19-twitterapi-io-410-dropin-x-intelligence-pipeline.json`](./templates/19-twitterapi-io-410-dropin-x-intelligence-pipeline.json) — X (Twitter) live competitor & sentiment intelligence workflow ([X API](https://everyinfra.com/en/twitter-api?ref=d1-n8n-x-b1))
 20. [`20-competitor-social-ai-search-intelligence-builtin.json`](./templates/20-competitor-social-ai-search-intelligence-builtin.json) — **48-Node Multi-Platform Competitor Social & AI Search Intelligence (Pure Built-In Nodes)**: Dual Schedule/Webhook triggers, 4 parallel EveryInfra sources (Web, News, Xiaohongshu, Reddit/X), Sheets historical dedup + LLM cost gate, async `HTTP 202` `tool: read` polling loop, LangChain structured JSON scoring, and 3-way Slack/Gmail/Sheets routing ([Docs](https://everyinfra.com/en/docs?ref=d1-n8n-intel-b1))
 21. [`21-competitor-social-ai-search-intelligence-verified-node.json`](./templates/21-competitor-social-ai-search-intelligence-verified-node.json) — **48-Node Multi-Platform Competitor Social & AI Search Intelligence (Verified EveryInfra Node)**: Same production architecture powered by 5 Verified `n8n-nodes-everyinfra` nodes ([Docs](https://everyinfra.com/en/docs?ref=d1-n8n-intel-b2))
+22. [`22-budget-guarded-social-and-readonly-mcp.json`](./templates/22-budget-guarded-social-and-readonly-mcp.json) — **Budget-Guarded Social API (`max_cost_usd` `422` / `spend_limit_usd` `403` / `Idempotency-Key` `409`) & Read-Only Remote MCP (`9/10 readOnlyHint: true`) Verification** ([Docs](https://everyinfra.com/en/docs?ref=d1-n8n-sec-0102) · [MCP Server](https://everyinfra.com/en/mcp-server?ref=d1-n8n-sec-0102))
 
 ### Ready-to-Import n8n (`@0.2.12`) & Make.com Blueprints (Google CSE 2027 / TikTok Ad Library / Shopify)
 
@@ -116,5 +156,9 @@ One-click download & import into n8n (**Workflows -> Import from File**) or Make
 
 - API Documentation: [everyinfra.com/en/docs](https://everyinfra.com/en/docs?ref=d1-n8n-docs-b1)
 - Pricing (USD): [everyinfra.com/en/pricing](https://everyinfra.com/en/pricing?ref=d1-n8n-price-b1)
-- Remote MCP Server: [everyinfra.com/en/mcp-server](https://everyinfra.com/en/mcp-server?ref=d1-n8n-mcp-b1)
-- Console & API Keys: [everyinfra.com/app](https://everyinfra.com/app?ref=d1-n8n-app-b1)
+- Remote MCP Server: [everyinfra.com/en/mcp-server](https://everyinfra.com/en/mcp-server?ref=d1-n8n-sec-0102)
+- Console & API Keys: [everyinfra.com/app](https://everyinfra.com/app?ref=d1-n8n-sec-0102)
+
+## Company
+
+EveryInfra LLC · 30 N Gould St, Ste N, Sheridan, WY 82801, USA · +1 (307) 418-3419 · [Docs](https://everyinfra.com/en/docs?ref=d1-n8n-sec-0102) · [MCP Server](https://everyinfra.com/en/mcp-server?ref=d1-n8n-sec-0102) · [Pricing (USD)](https://everyinfra.com/en/pricing?ref=d1-n8n-sec-0102)
