@@ -150,6 +150,17 @@ One-click download & import into n8n (**Workflows -> Import from File**) or Make
 | **TikTok Ad Library Competitor Radar** | `$0.64/1K` (`ad_library_search`) / `$0.96/1K` (`_detail`) | [View](./templates/n8n-tiktok-ad-library-competitor-radar.json) · [Raw Download](https://raw.githubusercontent.com/everyinfra/n8n-nodes-everyinfra/main/templates/n8n-tiktok-ad-library-competitor-radar.json) | [View](./templates/make-tiktok-ad-library-competitor-radar.blueprint.json) · [Raw Download](https://raw.githubusercontent.com/everyinfra/n8n-nodes-everyinfra/main/templates/make-tiktok-ad-library-competitor-radar.blueprint.json) |
 | **External Shopify Store & SKU Price Monitor** | `$0.67/1K` (`products` / `search` / `product_detail`) | [View](./templates/n8n-shopify-store-sku-price-monitor.json) · [Raw Download](https://raw.githubusercontent.com/everyinfra/n8n-nodes-everyinfra/main/templates/n8n-shopify-store-sku-price-monitor.json) | [View](./templates/make-shopify-store-sku-price-monitor.blueprint.json) · [Raw Download](https://raw.githubusercontent.com/everyinfra/n8n-nodes-everyinfra/main/templates/make-shopify-store-sku-price-monitor.blueprint.json) |
 
+## Free Open Datasets (Hugging Face)
+
+Explore 70+ free public-web datasets (Parquet & CSV) on our official [EveryInfra Hugging Face Hub](https://huggingface.co/everyinfra?ref=d1-gh-datasets):
+
+- [`retail-grocery-price-dataset`](https://huggingface.co/datasets/everyinfra/retail-grocery-price-dataset) (157.4M rows) — retail grocery pricing & inflation tracking
+- [`amazon-1-4m-products-pricing-dataset`](https://huggingface.co/datasets/everyinfra/amazon-1-4m-products-pricing-dataset) (1.42M rows) — e-commerce product taxonomy & pricing intelligence
+- [`xiaohongshu-notes-comments-sample-2026`](https://huggingface.co/datasets/everyinfra/xiaohongshu-notes-comments-sample-2026) (5,819 rows) — consumer sentiment & social-commerce NLP
+- [`linkedin-ai-data-jobs-skills-2026`](https://huggingface.co/datasets/everyinfra/linkedin-ai-data-jobs-skills-2026) (36.6K rows) — AI hiring demand & extracted skill signals
+
+Need fresh live data beyond static snapshots? Query 180+ platforms / 1,900+ APIs + 17 AI search tools via [EveryInfra Data APIs](https://everyinfra.com/en/market?ref=d1-gh-datasets) (pay-as-you-go USD from `$0.56/1K`; failed synchronous calls are not charged).
+
 ## Links
 
 - Official n8n Verified Node Partner Badge: [badges.n8n.io/954ad268-fdc3-4491-8810-1a9c19dab55f](https://badges.n8n.io/954ad268-fdc3-4491-8810-1a9c19dab55f)
